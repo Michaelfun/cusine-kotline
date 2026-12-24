@@ -1,0 +1,338 @@
+package com.example.ui.navigation
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import android.content.Intent
+import com.example.ui.components.CuisineBottomNavBar
+import com.example.ui.components.MainTab
+import com.example.ui.screens.aichef.AiChefScreen
+import com.example.ui.screens.detail.RecipeDetailScreen
+import com.example.ui.screens.home.HomeScreen
+import com.example.ui.screens.onboarding.LoginScreen
+import com.example.ui.screens.onboarding.SkillLevelScreen
+import com.example.ui.screens.onboarding.WelcomeScreen
+import com.example.ui.screens.onboarding.SignupScreen
+import com.example.ui.screens.pantry.PantryScreen
+import com.example.ui.screens.profile.ProfileScreen
+import com.example.ui.screens.recipes.RecipesScreen
+import com.example.ui.screens.settings.SettingsScreen
+import com.example.ui.state.AiChefViewModel
+import com.example.ui.state.CuisineViewModel
+import com.example.ui.theme.Ember
+import com.example.ui.theme.GraphiteElevated
+import com.example.ui.theme.IvoryInk
+import kotlinx.serialization.Serializable
+
+@Serializable data object WelcomeRoute
+@Serializable data object SkillLevelRoute
+@Serializable data object LoginRoute
+@Serializable data object SignupRoute
+@Serializable data object HomeRoute
+@Serializable data object RecipesRoute
+@Serializable data object PantryRoute
+@Serializable data object AiChefRoute
+@Serializable data object ProfileRoute
+@Serializable data object SettingsRoute
+@Serializable data class RecipeDetailRoute(val recipeId: String)
+
+@Composable
+fun CuisineNavHost(
+    cuisineViewModel: CuisineViewModel,
+    aiChefViewModel: AiChefViewModel
+) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
+    val context = LocalContext.current
+
+    val recipes by cuisineViewModel.recipes.collectAsStateWithLifecycle()
+    val filteredRecipes by cuisineViewModel.filteredRecipes.collectAsStateWithLifecycle()
+    val pantryItems by cuisineViewModel.pantryItems.collectAsStateWithLifecycle()
+    val pantryMatches by cuisineViewModel.pantryMatches.collectAsStateWithLifecycle()
+    val savedRecipes by cuisineViewModel.savedRecipes.collectAsStateWithLifecycle()
+    val cookedHistory by cuisineViewModel.cookedHistory.collectAsStateWithLifecycle()
+    val userProfile by cuisineViewModel.userProfile.collectAsStateWithLifecycle()
+    val filters by cuisineViewModel.filters.collectAsStateWithLifecycle()
+    val homeCategory by cuisineViewModel.selectedHomeCategory.collectAsStateWithLifecycle()
+    val toastMessage by cuisineViewModel.toastMessage.collectAsStateWithLifecycle()
+    val aiUiState by aiChefViewModel.uiState.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(toastMessage) {
+        toastMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            cuisineViewModel.consumeToast()
+        }
+    }
+
+    val activeTab = when {
+        currentDestination?.hasRoute<HomeRoute>() == true -> MainTab.Home
+        currentDestination?.hasRoute<RecipesRoute>() == true -> MainTab.Recipes
+        currentDestination?.hasRoute<PantryRoute>() == true -> MainTab.Pantry
+        currentDestination?.hasRoute<AiChefRoute>() == true -> MainTab.AiChef
+        currentDestination?.hasRoute<ProfileRoute>() == true -> MainTab.Profile
+        else -> null
+    }
+
+    fun navigateToTab(tab: MainTab) {
+        val target: Any = when (tab) {
+            MainTab.Home -> HomeRoute
+            MainTab.Recipes -> RecipesRoute
+            MainTab.Pantry -> PantryRoute
+            MainTab.AiChef -> AiChefRoute
+            MainTab.Profile -> ProfileRoute
+        }
+        navController.navigate(target) {
+            popUpTo(HomeRoute) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        NavHost(
+            navController = navController,
+            startDestination = WelcomeRoute,
+            enterTransition = {
+                fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                    slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 14 }
+            },
+            exitTransition = {
+                fadeOut(tween(180)) +
+                    slideOutHorizontally(tween(220)) { -it / 16 }
+            },
+            popEnterTransition = {
+                fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                    slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { -it / 14 }
+            },
+            popExitTransition = {
+                fadeOut(tween(180)) +
+                    slideOutHorizontally(tween(220)) { it / 14 }
+            }
+        ) {
+            composable<WelcomeRoute> {
+                WelcomeScreen(
+                    onNext = { navController.navigate(SkillLevelRoute) },
+                    onSkip = { navController.navigate(LoginRoute) }
+                )
+            }
+
+            composable<SkillLevelRoute> {
+                SkillLevelScreen(
+                    selectedLevel = userProfile.skillLevel,
+                    onSelectLevel = cuisineViewModel::selectSkillLevel,
+                    onContinue = { navController.navigate(SignupRoute) }
+                )
+            }
+
+            composable<LoginRoute> {
+                LoginScreen(
+                    onLoginSuccess = { email ->
+                        cuisineViewModel.completeSignIn(email)
+                        navController.navigate(HomeRoute) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
+                    onNavigateToSignup = { navController.navigate(SignupRoute) },
+                    onContinueGuest = {
+                        cuisineViewModel.completeOnboardingGuest()
+                        navController.navigate(HomeRoute) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable<SignupRoute> {
+                SignupScreen(
+                    onSignupSuccess = { name, email ->
+                        cuisineViewModel.completeSignIn(email, name)
+                        navController.navigate(HomeRoute) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
+                    onNavigateToLogin = { navController.navigate(LoginRoute) },
+                    onContinueGuest = {
+                        cuisineViewModel.completeOnboardingGuest()
+                        navController.navigate(HomeRoute) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable<HomeRoute> {
+                HomeScreen(
+                    recipes = recipes,
+                    userProfile = userProfile,
+                    selectedCategory = homeCategory,
+                    onSelectCategory = cuisineViewModel::selectHomeCategory,
+                    onOpenRecipe = { id -> navController.navigate(RecipeDetailRoute(id)) },
+                    onToggleSave = cuisineViewModel::toggleSaved,
+                    onOpenPantry = { navigateToTab(MainTab.Pantry) },
+                    onSeeAllCategory = { cat ->
+                        cuisineViewModel.selectExploreCategory(cat)
+                        navigateToTab(MainTab.Recipes)
+                    },
+                    onOpenProfile = { navigateToTab(MainTab.Profile) }
+                )
+            }
+
+            composable<RecipesRoute> {
+                RecipesScreen(
+                    recipes = filteredRecipes,
+                    filters = filters,
+                    onSelectCategory = cuisineViewModel::selectExploreCategory,
+                    onSearchChange = cuisineViewModel::updateSearchQuery,
+                    onUpdateFilters = cuisineViewModel::updateFilterCriteria,
+                    onToggleLayout = cuisineViewModel::toggleExploreLayout,
+                    onOpenRecipe = { id -> navController.navigate(RecipeDetailRoute(id)) },
+                    onToggleSave = cuisineViewModel::toggleSaved
+                )
+            }
+
+            composable<PantryRoute> {
+                PantryScreen(
+                    ingredients = pantryItems,
+                    matchedRecipes = pantryMatches,
+                    onAddIngredient = cuisineViewModel::addPantryIngredient,
+                    onRemoveIngredient = cuisineViewModel::removePantryIngredient,
+                    onClearAll = cuisineViewModel::clearPantry,
+                    onOpenRecipe = { id -> navController.navigate(RecipeDetailRoute(id)) },
+                    onToggleSave = cuisineViewModel::toggleSaved,
+                    onAskAiWithPantry = { list ->
+                        aiChefViewModel.setActiveRecipeContext(null)
+                        navigateToTab(MainTab.AiChef)
+                        aiChefViewModel.sendMessage("What can I cook using these ingredients: $list?")
+                    },
+                    onBack = { navigateToTab(MainTab.Home) }
+                )
+            }
+
+            composable<AiChefRoute> {
+                AiChefScreen(
+                    uiState = aiUiState,
+                    onSendMessage = aiChefViewModel::sendMessage,
+                    onRetry = aiChefViewModel::retryLastPrompt,
+                    onClearChat = aiChefViewModel::clearConversation,
+                    onClearContext = { aiChefViewModel.setActiveRecipeContext(null) },
+                    onOpenRecipe = { id -> navController.navigate(RecipeDetailRoute(id)) },
+                    onBack = { navigateToTab(MainTab.Home) }
+                )
+            }
+
+            composable<ProfileRoute> {
+                ProfileScreen(
+                    userProfile = userProfile,
+                    savedRecipes = savedRecipes,
+                    cookedHistory = cookedHistory,
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenRecipe = { id -> navController.navigate(RecipeDetailRoute(id)) },
+                    onToggleSave = cuisineViewModel::toggleSaved,
+                    onShareProfile = {
+                        val sendIntent = Intent().apply {
+                            action = Intent.ACTION_SEND
+                            putExtra(
+                                Intent.EXTRA_TEXT,
+                                "Check out ${userProfile.name} on Cuisine — ${userProfile.streakDays}-day cooking streak & ${userProfile.cookedCount} meals cooked!"
+                            )
+                            type = "text/plain"
+                        }
+                        context.startActivity(Intent.createChooser(sendIntent, "Share Chef Profile"))
+                    }
+                )
+            }
+
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    userProfile = userProfile,
+                    onBack = { navController.popBackStack() },
+                    onUpdateProfile = cuisineViewModel::updateProfile,
+                    onUpdateDietary = cuisineViewModel::updateDietaryPreferences,
+                    onSignOut = {
+                        cuisineViewModel.signOut()
+                        navController.navigate(LoginRoute) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable<RecipeDetailRoute> { entry ->
+                val route = entry.toRoute<RecipeDetailRoute>()
+                val recipe = recipes.find { it.id == route.recipeId } ?: recipes.firstOrNull()
+                if (recipe != null) {
+                    RecipeDetailScreen(
+                        recipe = recipe,
+                        onBack = { navController.popBackStack() },
+                        onToggleSave = { cuisineViewModel.toggleSaved(recipe.id) },
+                        onMarkCooked = { cuisineViewModel.markRecipeCooked(recipe) },
+                        onAskChefAi = { title ->
+                            aiChefViewModel.setActiveRecipeContext(title)
+                            navigateToTab(MainTab.AiChef)
+                        }
+                    )
+                }
+            }
+        }
+
+        // Floating persistent bottom navigation bar on main tabs only
+        AnimatedVisibility(
+            visible = activeTab != null,
+            enter = slideInVertically(tween(260)) { it } + fadeIn(tween(200)),
+            exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(150)),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            activeTab?.let { tab ->
+                CuisineBottomNavBar(
+                    activeTab = tab,
+                    onSelectTab = ::navigateToTab
+                )
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = if (activeTab != null) 94.dp else 24.dp, start = 20.dp, end = 20.dp)
+        ) { data ->
+            Snackbar(
+                snackbarData = data,
+                containerColor = GraphiteElevated,
+                contentColor = IvoryInk,
+                actionColor = Ember,
+                shape = RoundedCornerShape(18.dp)
+            )
+        }
+    }
+}

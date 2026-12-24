@@ -1,0 +1,6 @@
+{
+  "name": "Cuisine",
+  "description": "An artisanal AI-assisted recipe app with pantry ingredient matching, offline East African & global recipes, step-by-step cooking mode, and an AI Chef assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
