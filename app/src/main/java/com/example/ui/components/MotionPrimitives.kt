@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.CuisineTokens
 import com.example.ui.theme.Ember
 import com.example.ui.theme.EmberDeep
 import com.example.ui.theme.GoldAmber
@@ -66,13 +68,106 @@ import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.IvoryInk
 import com.example.ui.theme.MintLive
 import com.example.ui.theme.ObsidianBg
-import com.example.ui.theme.PureWhite
+import com.example.ui.theme.ShadowSoftAmbient
+import com.example.ui.theme.ShadowSoftSpot
 import com.example.ui.theme.SmokedCard
 import com.example.ui.theme.StoneMuted
+import com.example.ui.theme.SurfaceCard
+import com.example.ui.theme.SurfaceMuted
+import com.example.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.delay
 
 /**
- * Sleek matte dark editorial card with Apple-style specular glass top-edge highlight.
+ * Apple-HIG soft light card surface: matte #FCFCFB fill, 20dp corner radius,
+ * very soft diffuse shadow, and zero harsh borders.
+ */
+fun Modifier.softCard(
+    cornerRadius: Dp = CuisineTokens.RadiusCard,
+    fillColor: Color = SurfaceCard,
+    elevation: Dp = CuisineTokens.ShadowCard
+): Modifier = this
+    .shadow(
+        elevation = elevation,
+        shape = RoundedCornerShape(cornerRadius),
+        ambientColor = ShadowSoftAmbient,
+        spotColor = ShadowSoftSpot
+    )
+    .clip(RoundedCornerShape(cornerRadius))
+    .background(fillColor)
+
+/**
+ * Soft shimmer skeleton block for graceful loading states.
+ * Respects the system Reduce Motion setting.
+ */
+@Composable
+fun SkeletonBlock(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = CuisineTokens.RadiusInner
+) {
+    val reduceMotion = rememberReduceMotion()
+    val alpha = if (reduceMotion) {
+        0.7f
+    } else {
+        val infinite = rememberInfiniteTransition(label = "skeleton_shimmer")
+        val anim by infinite.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 0.9f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "skeleton_alpha"
+        )
+        anim
+    }
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(SurfaceMuted.copy(alpha = alpha))
+    )
+}
+
+/**
+ * Image with soft warm placeholder backdrop and calm fade-in (260ms).
+ * Automatically skips animation when Reduce Motion is enabled.
+ */
+@Composable
+fun SoftFadeImage(
+    resId: Int,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop
+) {
+    val reduceMotion = rememberReduceMotion()
+    var loaded by remember(resId) { mutableStateOf(reduceMotion) }
+    LaunchedEffect(resId, reduceMotion) {
+        if (!reduceMotion) {
+            delay(40L)
+            loaded = true
+        }
+    }
+    val imgAlpha by animateFloatAsState(
+        targetValue = if (loaded) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (reduceMotion) 0 else CuisineTokens.DurationStandardMs,
+            easing = FastOutSlowInEasing
+        ),
+        label = "image_fade_in"
+    )
+    Box(modifier = modifier.background(SurfaceMuted)) {
+        Image(
+            painter = painterResource(id = resId),
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = imgAlpha }
+        )
+    }
+}
+
+/**
+ * Legacy dark card helper kept temporarily for not-yet-redesigned screens.
  */
 fun Modifier.obsidianCard(
     cornerRadius: Dp = 24.dp,
@@ -94,7 +189,7 @@ fun Modifier.obsidianCard(
     )
 
 /**
- * Refined carved graphite input field with whisper-thin glass edge.
+ * Legacy dark input helper kept temporarily for not-yet-redesigned screens.
  */
 fun Modifier.obsidianInput(
     cornerRadius: Dp = 50.dp,
@@ -115,23 +210,24 @@ fun Modifier.obsidianInput(
     )
 
 /**
- * Tactile spring scale press feedback.
+ * Gentle spring scale press feedback (respects system Reduce Motion setting).
  */
 @Composable
 fun Modifier.bouncyClickable(
     enabled: Boolean = true,
-    pressedScale: Float = 0.96f,
+    pressedScale: Float = 0.97f,
     onClick: () -> Unit
 ): Modifier {
+    val reduceMotion = rememberReduceMotion()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) pressedScale else 1f,
+        targetValue = if (isPressed && enabled && !reduceMotion) pressedScale else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
         ),
-        label = "bouncy_scale"
+        label = "soft_press_scale"
     )
     return this
         .graphicsLayer {
@@ -147,7 +243,7 @@ fun Modifier.bouncyClickable(
 }
 
 /**
- * Staggered smooth fade + vertical spring entrance.
+ * Calm staggered entrance (240ms) that disables automatically under Reduce Motion.
  */
 @Composable
 fun StaggeredEntrance(
@@ -156,21 +252,23 @@ fun StaggeredEntrance(
     baseDelayMs: Long = 35L,
     content: @Composable () -> Unit
 ) {
+    val reduceMotion = rememberReduceMotion()
+    if (reduceMotion) {
+        Box(modifier = modifier) { content() }
+        return
+    }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay((index.coerceAtMost(8)) * baseDelayMs)
+        delay((index.coerceAtMost(6)) * baseDelayMs)
         visible = true
     }
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn(animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)) +
+        enter = fadeIn(animationSpec = tween(durationMillis = CuisineTokens.DurationStandardMs, easing = FastOutSlowInEasing)) +
             slideInVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                initialOffsetY = { it / 6 }
+                animationSpec = tween(durationMillis = CuisineTokens.DurationSpringMs, easing = FastOutSlowInEasing),
+                initialOffsetY = { it / 10 }
             )
     ) {
         content()
@@ -203,7 +301,7 @@ fun BrandLogoMark(
 }
 
 /**
- * Animated radial progress gauge inspired by the BBQ Pitmaster fuel level card.
+ * Animated radial progress gauge used on screens awaiting sequential redesign.
  */
 @Composable
 fun RadialProgressGauge(
@@ -215,9 +313,10 @@ fun RadialProgressGauge(
     strokeWidth: Dp = 8.dp,
     modifier: Modifier = Modifier
 ) {
+    val reduceMotion = rememberReduceMotion()
     val animatedSweep by animateFloatAsState(
         targetValue = (progress.coerceIn(0f, 1f)) * 360f,
-        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 600, easing = FastOutSlowInEasing),
         label = "gauge_sweep"
     )
     Box(
@@ -260,7 +359,7 @@ fun RadialProgressGauge(
             )
             Text(
                 text = subLabel,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
                 color = StoneMuted
             )
         }
@@ -268,7 +367,7 @@ fun RadialProgressGauge(
 }
 
 /**
- * Heart button with spring burst animation and guaranteed 48.dp touch target.
+ * Heart button with gentle spring animation and guaranteed 48.dp touch target.
  */
 @Composable
 fun AnimatedHeartButton(
@@ -279,10 +378,11 @@ fun AnimatedHeartButton(
     tintSaved: Color = Ember,
     tintUnsaved: Color = IvoryInk
 ) {
+    val reduceMotion = rememberReduceMotion()
     val popScale by animateFloatAsState(
-        targetValue = if (isSaved) 1.18f else 1f,
+        targetValue = if (isSaved && !reduceMotion) 1.14f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioHighBouncy,
+            dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
         ),
         label = "heart_pop"
@@ -311,30 +411,37 @@ fun AnimatedHeartButton(
     }
 }
 
-/**
- * Subtle pulsing mint online indicator for Chef AI.
- */
 @Composable
 fun AnimatedOnlineDot(modifier: Modifier = Modifier) {
-    val infinite = rememberInfiniteTransition(label = "online_pulse")
-    val pulseScale by infinite.animateFloat(
-        initialValue = 0.85f,
-        targetValue = 1.65f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulse_scale"
-    )
-    val pulseAlpha by infinite.animateFloat(
-        initialValue = 0.6f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulse_alpha"
-    )
+    val reduceMotion = rememberReduceMotion()
+    val pulseScale: Float
+    val pulseAlpha: Float
+    if (reduceMotion) {
+        pulseScale = 1f
+        pulseAlpha = 0f
+    } else {
+        val infinite = rememberInfiniteTransition(label = "online_pulse")
+        val s by infinite.animateFloat(
+            initialValue = 0.85f,
+            targetValue = 1.65f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1400, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "pulse_scale"
+        )
+        val a by infinite.animateFloat(
+            initialValue = 0.6f,
+            targetValue = 0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1400, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "pulse_alpha"
+        )
+        pulseScale = s
+        pulseAlpha = a
+    }
     Box(modifier = modifier.size(16.dp), contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
@@ -359,14 +466,12 @@ fun AnimatedOnlineDot(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Fluid 3-dot wave indicator while Gemini AI Chef streams.
- */
 @Composable
 fun TypingIndicatorDots(
     color: Color = Ember,
     modifier: Modifier = Modifier
 ) {
+    val reduceMotion = rememberReduceMotion()
     val infinite = rememberInfiniteTransition(label = "typing_dots")
     Row(
         modifier = modifier,
@@ -374,19 +479,22 @@ fun TypingIndicatorDots(
         verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(3) { i ->
-            val offsetY by infinite.animateFloat(
-                initialValue = 0f,
-                targetValue = -6f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(
-                        durationMillis = 460,
-                        delayMillis = i * 120,
-                        easing = FastOutSlowInEasing
+            val offsetY = if (reduceMotion) 0f else {
+                val y by infinite.animateFloat(
+                    initialValue = 0f,
+                    targetValue = -6f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(
+                            durationMillis = 460,
+                            delayMillis = i * 120,
+                            easing = FastOutSlowInEasing
+                        ),
+                        repeatMode = RepeatMode.Reverse
                     ),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "dot_$i"
-            )
+                    label = "dot_$i"
+                )
+                y
+            }
             Box(
                 modifier = Modifier
                     .size(7.dp)
@@ -397,21 +505,22 @@ fun TypingIndicatorDots(
     }
 }
 
-/**
- * Ambient drifting luminous ember glow backdrop for Auth and Hero headers.
- */
 @Composable
 fun EmberGlowAtmosphere(modifier: Modifier = Modifier) {
-    val infinite = rememberInfiniteTransition(label = "ember_atmosphere")
-    val drift by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(7000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "drift"
-    )
+    val reduceMotion = rememberReduceMotion()
+    val drift = if (reduceMotion) 0.5f else {
+        val infinite = rememberInfiniteTransition(label = "ember_atmosphere")
+        val d by infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(7000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "drift"
+        )
+        d
+    }
     Canvas(modifier = modifier) {
         drawCircle(
             brush = Brush.radialGradient(

@@ -1,14 +1,11 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +14,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -29,26 +25,25 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Kitchen
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.Ember
-import com.example.ui.theme.EmberDeep
-import com.example.ui.theme.GlassHighlight
-import com.example.ui.theme.HairlineBorder
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SmokedCard
-import com.example.ui.theme.StoneMuted
+import androidx.compose.ui.unit.sp
+import com.example.ui.theme.AccentTerracotta
+import com.example.ui.theme.CuisineTokens
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.SeparatorHairline
+import com.example.ui.theme.SurfaceBarTranslucent
+import com.example.ui.theme.rememberReduceMotion
 
 enum class MainTab(
     val routeKey: String,
@@ -57,15 +52,15 @@ enum class MainTab(
     val inactiveIcon: ImageVector
 ) {
     Home("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
-    Recipes("recipes", "Recipes", Icons.AutoMirrored.Rounded.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
+    Recipes("recipes", "Menu", Icons.AutoMirrored.Rounded.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
     Pantry("pantry", "Pantry", Icons.Rounded.Kitchen, Icons.Outlined.Kitchen),
-    AiChef("ai_chef", "Chef AI", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+    AiChef("ai_chef", "Chef", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
     Profile("profile", "Profile", Icons.Rounded.Person, Icons.Outlined.Person)
 }
 
 /**
- * M3 Expressive Floating Toolbar dock with subtle frosted glass top edge,
- * tactile spring scaling, and shape-morphing active squircle-to-pill indicator.
+ * Calm Apple-style translucent bottom tab bar with whisper-thin hairline top divider,
+ * clean line icons, >= 48dp touch targets, and 13sp readable labels.
  */
 @Composable
 fun CuisineBottomNavBar(
@@ -73,80 +68,54 @@ fun CuisineBottomNavBar(
     onSelectTab: (MainTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    val reduceMotion = rememberReduceMotion()
+    Column(
         modifier = modifier
             .fillMaxWidth()
+            .background(SurfaceBarTranslucent)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 18.dp, vertical = 12.dp)
     ) {
+        HorizontalDivider(thickness = 0.5.dp, color = SeparatorHairline)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(66.dp)
-                .shadow(22.dp, RoundedCornerShape(33.dp), ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(RoundedCornerShape(33.dp))
-                .background(SmokedCard.copy(alpha = 0.94f))
-                .border(
-                    width = 1.dp,
-                    brush = Brush.verticalGradient(listOf(GlassHighlight, HairlineBorder)),
-                    shape = RoundedCornerShape(33.dp)
-                )
+                .height(64.dp)
                 .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
             MainTab.entries.forEach { tab ->
                 val isSelected = tab == activeTab
-                val bgColor by animateColorAsState(
-                    targetValue = if (isSelected) Ember else Color.Transparent,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "dock_bg_${tab.routeKey}"
+                val tint by animateColorAsState(
+                    targetValue = if (isSelected) AccentTerracotta else InkSecondary,
+                    animationSpec = tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs),
+                    label = "tab_tint_${tab.routeKey}"
                 )
-                val iconTint by animateColorAsState(
-                    targetValue = if (isSelected) PureWhite else StoneMuted,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "dock_tint_${tab.routeKey}"
-                )
-                val scale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.06f else 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    ),
-                    label = "dock_scale_${tab.routeKey}"
-                )
-                val cornerRadius by animateDpAsState(
-                    targetValue = if (isSelected) 18.dp else 25.dp,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    ),
-                    label = "dock_corner_${tab.routeKey}"
-                )
-                Box(
+                Column(
                     modifier = Modifier
-                        .size(50.dp)
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                        }
-                        .clip(RoundedCornerShape(cornerRadius))
-                        .background(
-                            if (isSelected) {
-                                Brush.linearGradient(listOf(Ember, EmberDeep))
-                            } else {
-                                Brush.linearGradient(listOf(bgColor, bgColor))
-                            }
-                        )
-                        .bouncyClickable(pressedScale = 0.88f) { onSelectTab(tab) }
+                        .weight(1f)
+                        .height(56.dp) // >= 48dp touch target
+                        .bouncyClickable(pressedScale = 0.94f) { onSelectTab(tab) }
                         .testTag("nav_tab_${tab.routeKey}"),
-                    contentAlignment = Alignment.Center
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Icon(
-                        imageVector = if (isSelected) tab.activeIcon else tab.inactiveIcon,
-                        contentDescription = tab.label,
-                        tint = iconTint,
-                        modifier = Modifier.size(23.dp)
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isSelected) tab.activeIcon else tab.inactiveIcon,
+                            contentDescription = tab.label,
+                            tint = tint,
+                            modifier = Modifier.size(23.dp)
+                        )
+                    }
+                    Text(
+                        text = tab.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 13.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                        ),
+                        color = tint,
+                        maxLines = 1
                     )
                 }
             }
