@@ -135,8 +135,8 @@ class CuisineViewModel(
     fun markRecipeCooked(recipe: Recipe) {
         viewModelScope.launch {
             recipeRepository.recordCookedMeal(recipe)
-            prefsRepository.awardCookedMealXp(50)
-            _toastMessage.value = "Nice cook! +50 XP added to your streak."
+            prefsRepository.incrementCookedCount()
+            _toastMessage.value = "Saved to your cooking diary."
         }
     }
 
@@ -166,21 +166,15 @@ class CuisineViewModel(
         }
     }
 
-    fun completeSignIn(email: String, name: String? = null) {
-        viewModelScope.launch {
-            prefsRepository.completeSignIn(email, name)
-        }
-    }
-
     fun completeOnboardingGuest() {
         viewModelScope.launch {
             prefsRepository.completeOnboardingGuest()
         }
     }
 
-    fun signOut() {
+    fun resetOnboarding() {
         viewModelScope.launch {
-            prefsRepository.signOut()
+            prefsRepository.resetOnboarding()
         }
     }
 

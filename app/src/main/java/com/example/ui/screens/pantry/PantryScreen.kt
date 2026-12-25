@@ -307,7 +307,7 @@ fun PantryScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Tap any ingredient below to match recipes.",
+                                    text = "Your pantry is empty. Add what you have above or tap any ingredient below to find matching recipes.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextSecondary,
                                     textAlign = TextAlign.Center

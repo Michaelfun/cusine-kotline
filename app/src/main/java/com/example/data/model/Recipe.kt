@@ -86,19 +86,19 @@ data class ChatMessage(
 )
 
 data class UserProfile(
-    val name: String = "Julian Thorne",
-    val email: String = "julian@cuisine.app",
-    val bio: String = "Home Chef & East African Food Enthusiast",
-    val skillLevel: String = "Home Cook",
-    val dietaryPreferences: Set<String> = setOf("Halal", "Gluten-tolerant"),
-    val favoriteCuisines: Set<String> = setOf("African", "Italian"),
-    val streakDays: Int = 7,
-    val xp: Int = 620,
-    val xpTarget: Int = 1000,
-    val cookedCount: Int = 124,
-    val followersLabel: String = "1.2k",
+    val name: String = "",
+    val email: String = "",
+    val bio: String = "",
+    val skillLevel: String = "",
+    val dietaryPreferences: Set<String> = emptySet(),
+    val favoriteCuisines: Set<String> = emptySet(),
+    val streakDays: Int = 0,
+    val xp: Int = 0,
+    val xpTarget: Int = 0,
+    val cookedCount: Int = 0,
+    val followersLabel: String = "",
     val hasCompletedOnboarding: Boolean = false,
-    val isSignedIn: Boolean = true
+    val isSignedIn: Boolean = false
 )
 
 @DrawableRes
@@ -173,7 +173,7 @@ object CuisineCatalogMeta {
     )
 
     val dietaryOptions = listOf(
-        "Halal", "Vegetarian", "Vegan", "Gluten-Free", "Gluten-tolerant", "Low Carb", "High Protein"
+        "Halal", "Vegetarian", "Vegan", "Gluten-Free", "Low Carb", "High Protein"
     )
 
     val quickAiReplies = listOf(

@@ -53,8 +53,6 @@ abstract class CuisineDatabase : RoomDatabase() {
         suspend fun seedIfNeeded(dao: CuisineDao) {
             if (dao.getRecipeCount() == 0) {
                 dao.insertRecipes(SeedRecipes.all())
-                dao.insertPantryItem(PantryItemEntity("salt", "Salt"))
-                dao.insertPantryItem(PantryItemEntity("tomato", "Tomato"))
             }
         }
     }

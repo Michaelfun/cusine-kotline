@@ -88,8 +88,10 @@ fun ProfileScreen(
     userProfile: UserProfile,
     savedRecipes: List<Recipe>,
     cookedHistory: List<CookedHistoryItem>,
+    pantryCount: Int,
     onOpenSettings: () -> Unit,
     onOpenRecipe: (String) -> Unit,
+    onBrowseRecipes: () -> Unit,
     onToggleSave: (String) -> Unit,
     onShareProfile: () -> Unit
 ) {
@@ -171,7 +173,7 @@ fun ProfileScreen(
                 Spacer(Modifier.height(14.dp))
 
                 Text(
-                    text = userProfile.name,
+                    text = userProfile.name.ifBlank { "Guest Chef" },
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
@@ -237,7 +239,7 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SummaryNumber(
-                    value = "${userProfile.cookedCount}",
+                    value = "${cookedHistory.size}",
                     label = "Cooked",
                     modifier = Modifier.weight(1f)
                 )
@@ -259,8 +261,8 @@ fun ProfileScreen(
                         .background(SeparatorWarm)
                 )
                 SummaryNumber(
-                    value = "${userProfile.streakDays}d",
-                    label = "Streak",
+                    value = "$pantryCount",
+                    label = "In Pantry",
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -331,7 +333,9 @@ fun ProfileScreen(
                         if (savedRecipes.isEmpty()) {
                             EmptyListNotice(
                                 title = "No saved recipes yet",
-                                subtitle = "Tap the heart on any dish to keep it here."
+                                subtitle = "Tap the heart on any dish to keep it close for later.",
+                                actionLabel = "Browse Recipes",
+                                onAction = onBrowseRecipes
                             )
                         } else {
                             savedRecipes.forEach { recipe ->
@@ -344,8 +348,10 @@ fun ProfileScreen(
                     } else {
                         if (cookedHistory.isEmpty()) {
                             EmptyListNotice(
-                                title = "No cooked meals yet",
-                                subtitle = "Mark any recipe cooked to start your diary."
+                                title = "Your cooking diary is empty",
+                                subtitle = "Cook a dish and tap Mark Cooked to log it here.",
+                                actionLabel = "Browse Recipes",
+                                onAction = onBrowseRecipes
                             )
                         } else {
                             cookedHistory.forEach { item ->
@@ -453,7 +459,9 @@ private fun DiaryHistoryRow(
 @Composable
 private fun EmptyListNotice(
     title: String,
-    subtitle: String
+    subtitle: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -482,5 +490,23 @@ private fun EmptyListNotice(
             color = TextSecondary,
             textAlign = TextAlign.Center
         )
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(18.dp))
+            Box(
+                modifier = Modifier
+                    .heightIn(min = CuisineTokens.TouchTargetMin)
+                    .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                    .background(AccentAmber)
+                    .bouncyClickable(pressedScale = 0.96f, onClick = onAction)
+                    .padding(horizontal = 22.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = OnAccent
+                )
+            }
+        }
     }
 }

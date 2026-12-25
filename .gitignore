@@ -1,0 +1,39 @@
+# Gradle & build outputs
+.gradle/
+build/
+app/build/
+.build-outputs/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local machine & AI Studio workspace files
+local.properties
+.aistudio/
+.env
+.env.*
+!.env.example
+
+# Signing keys & secrets (never commit)
+*.keystore
+*.jks
+debug.keystore
+debug.keystore.base64
+keystore.properties
+app/google-services.json
+app/src/main/res/values/firebase_applet_config.xml
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+.navigation/
+.externalNativeBuild/
+.cxx/
+
+# OS files
+.DS_Store
+Thumbs.db

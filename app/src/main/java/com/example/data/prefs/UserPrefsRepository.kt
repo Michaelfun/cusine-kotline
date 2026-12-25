@@ -32,19 +32,19 @@ class UserPrefsRepository(private val context: Context) {
 
     val userProfile: Flow<UserProfile> = context.cuisineDataStore.data.map { prefs ->
         UserProfile(
-            name = prefs[Keys.NAME] ?: "Julian Thorne",
-            email = prefs[Keys.EMAIL] ?: "julian@cuisine.app",
-            bio = prefs[Keys.BIO] ?: "Home Chef & East African Food Enthusiast",
-            skillLevel = prefs[Keys.SKILL_LEVEL] ?: "Home Cook",
-            dietaryPreferences = prefs[Keys.DIETARY] ?: setOf("Halal", "Gluten-tolerant"),
-            favoriteCuisines = prefs[Keys.CUISINES] ?: setOf("African", "Italian"),
-            streakDays = prefs[Keys.STREAK_DAYS] ?: 7,
-            xp = prefs[Keys.XP] ?: 620,
-            xpTarget = 1000,
-            cookedCount = prefs[Keys.COOKED_COUNT] ?: 124,
-            followersLabel = "1.2k",
+            name = prefs[Keys.NAME] ?: "",
+            email = prefs[Keys.EMAIL] ?: "",
+            bio = prefs[Keys.BIO] ?: "",
+            skillLevel = prefs[Keys.SKILL_LEVEL] ?: "",
+            dietaryPreferences = prefs[Keys.DIETARY] ?: emptySet(),
+            favoriteCuisines = prefs[Keys.CUISINES] ?: emptySet(),
+            streakDays = prefs[Keys.STREAK_DAYS] ?: 0,
+            xp = prefs[Keys.XP] ?: 0,
+            xpTarget = 0,
+            cookedCount = prefs[Keys.COOKED_COUNT] ?: 0,
+            followersLabel = "",
             hasCompletedOnboarding = prefs[Keys.ONBOARDING_DONE] ?: false,
-            isSignedIn = prefs[Keys.SIGNED_IN] ?: false
+            isSignedIn = false
         )
     }
 
@@ -62,43 +62,27 @@ class UserPrefsRepository(private val context: Context) {
 
     suspend fun updateProfile(name: String, bio: String) {
         context.cuisineDataStore.edit {
-            if (name.isNotBlank()) it[Keys.NAME] = name.trim()
-            if (bio.isNotBlank()) it[Keys.BIO] = bio.trim()
-        }
-    }
-
-    suspend fun completeSignIn(email: String, name: String? = null) {
-        context.cuisineDataStore.edit {
-            it[Keys.EMAIL] = email.ifBlank { "julian@cuisine.app" }
-            if (!name.isNullOrBlank()) it[Keys.NAME] = name.trim()
-            it[Keys.ONBOARDING_DONE] = true
-            it[Keys.SIGNED_IN] = true
+            it[Keys.NAME] = name.trim()
+            it[Keys.BIO] = bio.trim()
         }
     }
 
     suspend fun completeOnboardingGuest() {
         context.cuisineDataStore.edit {
             it[Keys.ONBOARDING_DONE] = true
-            it[Keys.SIGNED_IN] = true
-        }
-    }
-
-    suspend fun signOut() {
-        context.cuisineDataStore.edit {
             it[Keys.SIGNED_IN] = false
         }
     }
 
-    suspend fun awardCookedMealXp(xpGain: Int = 50) {
+    suspend fun resetOnboarding() {
+        context.cuisineDataStore.edit {
+            it[Keys.ONBOARDING_DONE] = false
+        }
+    }
+
+    suspend fun incrementCookedCount() {
         context.cuisineDataStore.edit { prefs ->
-            val currentXp = prefs[Keys.XP] ?: 620
-            val currentCooked = prefs[Keys.COOKED_COUNT] ?: 124
-            val nextXp = currentXp + xpGain
-            prefs[Keys.XP] = if (nextXp >= 1000) nextXp - 1000 else nextXp
-            prefs[Keys.COOKED_COUNT] = currentCooked + 1
-            if (nextXp >= 1000) {
-                prefs[Keys.STREAK_DAYS] = (prefs[Keys.STREAK_DAYS] ?: 7) + 1
-            }
+            prefs[Keys.COOKED_COUNT] = (prefs[Keys.COOKED_COUNT] ?: 0) + 1
         }
     }
 }

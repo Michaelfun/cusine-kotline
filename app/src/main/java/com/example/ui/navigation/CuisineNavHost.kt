@@ -46,10 +46,8 @@ import com.example.ui.components.SharedPhotoCoordinator
 import com.example.ui.screens.aichef.AiChefScreen
 import com.example.ui.screens.detail.RecipeDetailScreen
 import com.example.ui.screens.home.HomeScreen
-import com.example.ui.screens.onboarding.LoginScreen
 import com.example.ui.screens.onboarding.SkillLevelScreen
 import com.example.ui.screens.onboarding.WelcomeScreen
-import com.example.ui.screens.onboarding.SignupScreen
 import com.example.ui.screens.pantry.PantryScreen
 import com.example.ui.screens.profile.ProfileScreen
 import com.example.ui.screens.recipes.RecipesScreen
@@ -62,8 +60,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object WelcomeRoute
 @Serializable data object SkillLevelRoute
-@Serializable data object LoginRoute
-@Serializable data object SignupRoute
 @Serializable data object HomeRoute
 @Serializable data object RecipesRoute
 @Serializable data object PantryRoute
@@ -178,32 +174,7 @@ fun CuisineNavHost(
                         ProvideAnimatedVisibilityScope(this) {
                             WelcomeScreen(
                                 onNext = { navController.navigate(SkillLevelRoute) },
-                                onSkip = { navController.navigate(LoginRoute) }
-                            )
-                        }
-                    }
-
-                    composable<SkillLevelRoute> {
-                        ProvideAnimatedVisibilityScope(this) {
-                            SkillLevelScreen(
-                                selectedLevel = userProfile.skillLevel,
-                                onSelectLevel = cuisineViewModel::selectSkillLevel,
-                                onContinue = { navController.navigate(SignupRoute) }
-                            )
-                        }
-                    }
-
-                    composable<LoginRoute> {
-                        ProvideAnimatedVisibilityScope(this) {
-                            LoginScreen(
-                                onLoginSuccess = { email ->
-                                    cuisineViewModel.completeSignIn(email)
-                                    navController.navigate(HomeRoute) {
-                                        popUpTo(0) { inclusive = true }
-                                    }
-                                },
-                                onNavigateToSignup = { navController.navigate(SignupRoute) },
-                                onContinueGuest = {
+                                onSkip = {
                                     cuisineViewModel.completeOnboardingGuest()
                                     navController.navigate(HomeRoute) {
                                         popUpTo(0) { inclusive = true }
@@ -213,17 +184,12 @@ fun CuisineNavHost(
                         }
                     }
 
-                    composable<SignupRoute> {
+                    composable<SkillLevelRoute> {
                         ProvideAnimatedVisibilityScope(this) {
-                            SignupScreen(
-                                onSignupSuccess = { name, email ->
-                                    cuisineViewModel.completeSignIn(email, name)
-                                    navController.navigate(HomeRoute) {
-                                        popUpTo(0) { inclusive = true }
-                                    }
-                                },
-                                onNavigateToLogin = { navController.navigate(LoginRoute) },
-                                onContinueGuest = {
+                            SkillLevelScreen(
+                                selectedLevel = userProfile.skillLevel,
+                                onSelectLevel = cuisineViewModel::selectSkillLevel,
+                                onContinue = {
                                     cuisineViewModel.completeOnboardingGuest()
                                     navController.navigate(HomeRoute) {
                                         popUpTo(0) { inclusive = true }
@@ -308,19 +274,28 @@ fun CuisineNavHost(
                                 userProfile = userProfile,
                                 savedRecipes = savedRecipes,
                                 cookedHistory = cookedHistory,
+                                pantryCount = pantryItems.size,
                                 onOpenSettings = { navController.navigate(SettingsRoute) },
                                 onOpenRecipe = { id -> navController.navigate(RecipeDetailRoute(id)) },
+                                onBrowseRecipes = { navigateToTab(MainTab.Recipes) },
                                 onToggleSave = cuisineViewModel::toggleSaved,
                                 onShareProfile = {
+                                    val displayName = userProfile.name.ifBlank { "My kitchen" }
+                                    val mealsCount = cookedHistory.size
+                                    val mealsLabel = if (mealsCount == 1) "1 meal" else "$mealsCount meals"
                                     val sendIntent = Intent().apply {
                                         action = Intent.ACTION_SEND
                                         putExtra(
                                             Intent.EXTRA_TEXT,
-                                            "Check out ${userProfile.name} on Cuisine — ${userProfile.streakDays}-day cooking streak & ${userProfile.cookedCount} meals cooked!"
+                                            if (mealsCount > 0) {
+                                                "$displayName on Cuisine — $mealsLabel cooked in my diary!"
+                                            } else {
+                                                "Exploring recipes and cooking offline with Cuisine."
+                                            }
                                         )
                                         type = "text/plain"
                                     }
-                                    context.startActivity(Intent.createChooser(sendIntent, "Share Chef Profile"))
+                                    context.startActivity(Intent.createChooser(sendIntent, "Share Cooking Diary"))
                                 }
                             )
                         }
@@ -333,9 +308,9 @@ fun CuisineNavHost(
                                 onBack = { navController.popBackStack() },
                                 onUpdateProfile = cuisineViewModel::updateProfile,
                                 onUpdateDietary = cuisineViewModel::updateDietaryPreferences,
-                                onSignOut = {
-                                    cuisineViewModel.signOut()
-                                    navController.navigate(LoginRoute) {
+                                onReplaySetup = {
+                                    cuisineViewModel.resetOnboarding()
+                                    navController.navigate(WelcomeRoute) {
                                         popUpTo(0) { inclusive = true }
                                     }
                                 }

@@ -86,7 +86,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onUpdateProfile: (String, String) -> Unit,
     onUpdateDietary: (Set<String>) -> Unit,
-    onSignOut: () -> Unit
+    onReplaySetup: () -> Unit
 ) {
     var showProfileSheet by remember { mutableStateOf(false) }
     var showDietSheet by remember { mutableStateOf(false) }
@@ -169,7 +169,7 @@ fun SettingsScreen(
                             SettingsGroupRow(
                                 icon = Icons.Outlined.Person,
                                 title = "Profile",
-                                subtitle = userProfile.name.ifBlank { "Update name and bio" },
+                                subtitle = userProfile.name.ifBlank { "Guest Chef · Tap to add your name" },
                                 onClick = { showProfileSheet = true }
                             )
                             SettingsInsetDivider()
@@ -183,7 +183,7 @@ fun SettingsScreen(
                             SettingsGroupRow(
                                 icon = Icons.Outlined.CreditCard,
                                 title = "Plan",
-                                subtitle = "Free · Full offline access",
+                                subtitle = "Free · Guest mode (stored on device)",
                                 onClick = { activeDialog = "plan" }
                             )
                         }
@@ -231,9 +231,9 @@ fun SettingsScreen(
                 }
             }
 
-            // Sign Out
+            // Replay Onboarding Setup (Guest Mode)
             item {
-                StaggeredEntrance(index = 2, onceKey = "settings_signout") {
+                StaggeredEntrance(index = 2, onceKey = "settings_replay_setup") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -243,25 +243,25 @@ fun SettingsScreen(
                                 fillColor = CardSurface,
                                 elevation = CuisineTokens.ShadowCard
                             )
-                            .bouncyClickable(pressedScale = 0.97f, onClick = onSignOut)
-                            .testTag("settings_signout_button"),
+                            .bouncyClickable(pressedScale = 0.97f, onClick = onReplaySetup)
+                            .testTag("settings_replay_setup_button"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Logout,
                             contentDescription = null,
-                            tint = SystemDanger,
+                            tint = AccentAmber,
                             modifier = Modifier.size(19.dp)
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "Sign Out",
+                            text = "Replay Setup",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = SystemDanger
+                            color = AccentAmber
                         )
                     }
                 }
@@ -410,7 +410,7 @@ fun SettingsScreen(
 
     if (activeDialog != null) {
         val (title, body) = when (activeDialog) {
-            "plan" -> "Cuisine Free Plan" to "Includes full offline recipe access, pantry ingredient matching, live step timers, and Chef AI."
+            "plan" -> "Guest Mode (Free)" to "Your recipes, pantry, cooking diary, and preferences stay on this device. No account is required."
             "help" -> "Help & Support" to "Use Pantry to match dishes with ingredients you have on hand. Need a quick substitution while cooking? Tap Chef AI on any recipe."
             else -> "About Cuisine" to "Cuisine v2.4.0 — Native Kotlin & Jetpack Compose."
         }
