@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.model.CookedHistoryItem
 import com.example.data.model.Recipe
 import com.example.data.model.UserProfile
+import com.example.data.matching.RecipeMatcher
 import com.example.data.prefs.UserPrefsRepository
 import com.example.data.repository.RecipeRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -38,7 +40,12 @@ class CuisineViewModel(
     val cookedHistory: StateFlow<List<CookedHistoryItem>> = recipeRepository.cookedHistory
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val userProfile: StateFlow<UserProfile> = prefsRepository.userProfile
+    /** Emits null until DataStore completes its first read so startDestination never flashes Welcome. */
+    val loadedUserProfile: StateFlow<UserProfile?> = prefsRepository.userProfile
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val userProfile: StateFlow<UserProfile> = loadedUserProfile
+        .filterNotNull()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserProfile())
 
     private val _filters = MutableStateFlow(RecipeFilters())
@@ -50,8 +57,13 @@ class CuisineViewModel(
     private val _toastMessage = MutableStateFlow<String?>(null)
     val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
 
-    val filteredRecipes: StateFlow<List<Recipe>> = combine(recipes, filters) { all, f ->
-        all.filter { recipe ->
+    /** Recipes strictly passing all selected hard dietary filters (Halal, Vegetarian, Vegan, Gluten-Free). */
+    val safeRecipes: StateFlow<List<Recipe>> = combine(recipes, userProfile) { all, profile ->
+        RecipeMatcher.filterByHardDietary(all, profile.dietaryPreferences)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val filteredRecipes: StateFlow<List<Recipe>> = combine(safeRecipes, filters) { safe, f ->
+        safe.filter { recipe ->
             val matchesCat = f.selectedCategory == "All" ||
                 recipe.cuisine.equals(f.selectedCategory, ignoreCase = true)
             val matchesQuery = f.searchQuery.isBlank() ||

@@ -368,7 +368,7 @@ fun RecipesScreen(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Try clearing your search or filters.",
+                                text = "Try clearing your search, filters, or checking your dietary preferences in Settings.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary,
                                 textAlign = TextAlign.Center

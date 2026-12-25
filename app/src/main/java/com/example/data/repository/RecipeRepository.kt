@@ -84,63 +84,22 @@ class RecipeRepository(private val dao: CuisineDao) {
     }
 
     /**
-     * Weighted matching algorithm from cuisine_master_context_v3.md:
-     * score = ingredient_match * 0.6 + cuisine_preference * 0.2 + dietary_preference * 0.2
+     * Delegates to pure-Kotlin RecipeMatcher implementing cuisine_master_context_v4.md Section 4.
      */
     fun rankRecipesByPantry(
         allRecipes: List<Recipe>,
         pantryNames: List<String>,
         favoriteCuisines: Set<String>,
         dietaryPreferences: Set<String>
-    ): List<Recipe> {
-        if (pantryNames.isEmpty()) return emptyList()
-        val normalizedPantry = pantryNames.map { normalizeIngredient(it) }.toSet()
+    ): List<Recipe> = com.example.data.matching.RecipeMatcher.rankRecipesByPantry(
+        allRecipes = allRecipes,
+        pantryNames = pantryNames,
+        favoriteCuisines = favoriteCuisines,
+        dietaryPreferences = dietaryPreferences
+    )
 
-        return allRecipes.mapNotNull { recipe ->
-            val matchCount = recipe.ingredients.count { ingredient ->
-                val ingNorm = normalizeIngredient(ingredient.normalizedName)
-                normalizedPantry.any { p ->
-                    ingNorm == p || ingNorm.contains(p) || p.contains(ingNorm)
-                }
-            }
-            val ingredientMatch = if (recipe.ingredients.isEmpty()) 0f
-            else (matchCount.toFloat() / recipe.ingredients.size.toFloat()).coerceIn(0f, 1f)
-
-            val cuisineScore = if (favoriteCuisines.any { it.equals(recipe.cuisine, ignoreCase = true) }) 1f else 0.35f
-            val dietaryScore = if (dietaryPreferences.isEmpty() || recipe.dietaryTags.any { tag ->
-                    dietaryPreferences.any { pref -> pref.equals(tag, ignoreCase = true) }
-                }
-            ) 1f else 0.25f
-
-            val weightedScore = (ingredientMatch * 0.6f) + (cuisineScore * 0.2f) + (dietaryScore * 0.2f)
-            if (matchCount > 0) {
-                recipe.copy(
-                    matchScore = weightedScore,
-                    matchedIngredientsCount = matchCount
-                )
-            } else {
-                null
-            }
-        }.sortedWith(compareByDescending<Recipe> { it.matchedIngredientsCount }.thenByDescending { it.matchScore })
-    }
-
-    fun normalizeIngredient(raw: String): String {
-        var value = raw.trim().lowercase()
-        value = when {
-            value == "tomatoes" -> "tomato"
-            value == "onions" -> "onion"
-            value == "eggs" -> "eggs"
-            value == "egg" -> "eggs"
-            value == "chillies" || value == "chili" -> "chilli"
-            value == "heavy cream" -> "cream"
-            value == "maize" -> "maize flour"
-            value.endsWith("ies") && value.length > 4 -> value.dropLast(3) + "y"
-            value.endsWith("es") && value.length > 4 && !value.endsWith("cheese") -> value.dropLast(2)
-            value.endsWith("s") && value.length > 3 && value != "eggs" && value != "chickpeas" -> value.dropLast(1)
-            else -> value
-        }
-        return value
-    }
+    fun normalizeIngredient(raw: String): String =
+        com.example.data.matching.RecipeMatcher.normalizeIngredient(raw)
 
     private fun RecipeEntity.toDomain(): Recipe {
         val dietary = runCatching { json.decodeFromString<List<String>>(dietaryTagsJson) }.getOrDefault(emptyList())

@@ -285,9 +285,13 @@ fun PantryScreen(
                                 exit = if (reduceMotion) fadeOut(tween(120)) else fadeOut(tween(140)) + scaleOut(targetScale = 0.9f)
                             ) {
                                 Text(
-                                    text = "${matchedRecipes.size} match${if (matchedRecipes.size == 1) "" else "es"}",
+                                    text = if (matchedRecipes.isEmpty()) {
+                                        "No strong matches"
+                                    } else {
+                                        "${matchedRecipes.size} match${if (matchedRecipes.size == 1) "" else "es"}"
+                                    },
                                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                    color = AccentAmber
+                                    color = if (matchedRecipes.isEmpty()) TextSecondary else AccentAmber
                                 )
                             }
                         }
@@ -573,13 +577,14 @@ fun PantryScreen(
                                 )
                                 Spacer(Modifier.height(12.dp))
                                 Text(
-                                    text = "No match yet",
+                                    text = "No recipes matched closely enough",
                                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
-                                    color = TextPrimary
+                                    color = TextPrimary,
+                                    textAlign = TextAlign.Center
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = "Ask Chef AI for an idea using your ingredients.",
+                                    text = "Nothing met your pantry ingredients and dietary settings (minimum match score). Add another ingredient or ask Chef AI for a custom recipe.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextSecondary,
                                     textAlign = TextAlign.Center

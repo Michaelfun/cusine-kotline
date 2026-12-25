@@ -5,10 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.ChatMessage
+import com.example.data.prefs.UserPrefsRepository
 import com.example.data.repository.AiChefRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -26,7 +28,8 @@ data class AiChefUiState(
 )
 
 class AiChefViewModel(
-    private val aiChefRepository: AiChefRepository
+    private val aiChefRepository: AiChefRepository,
+    private val prefsRepository: UserPrefsRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AiChefUiState())
@@ -119,10 +122,12 @@ class AiChefViewModel(
         viewModelScope.launch {
             try {
                 aiChefRepository.persistMessage(userMessage)
+                val dietaryPrefs = prefsRepository.userProfile.first().dietaryPreferences
                 val fullReply = aiChefRepository.sendChefMessageStreaming(
                     history = historySnapshot,
                     userPrompt = prompt,
-                    activeRecipeContext = _uiState.value.activeRecipeContext
+                    activeRecipeContext = _uiState.value.activeRecipeContext,
+                    dietaryPreferences = dietaryPrefs
                 ) { partial ->
                     _uiState.update { state ->
                         state.copy(
@@ -190,11 +195,12 @@ class AiChefViewModel(
     }
 
     class Factory(
-        private val aiChefRepository: AiChefRepository
+        private val aiChefRepository: AiChefRepository,
+        private val prefsRepository: UserPrefsRepository
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AiChefViewModel(aiChefRepository) as T
+            return AiChefViewModel(aiChefRepository, prefsRepository) as T
         }
     }
 }

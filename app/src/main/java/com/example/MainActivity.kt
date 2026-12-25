@@ -37,7 +37,8 @@ class MainActivity : ComponentActivity() {
                 )
                 val aiChefViewModel: AiChefViewModel = viewModel(
                     factory = AiChefViewModel.Factory(
-                        aiChefRepository = container.aiChefRepository
+                        aiChefRepository = container.aiChefRepository,
+                        prefsRepository = container.userPrefsRepository
                     )
                 )
                 CuisineNavHost(

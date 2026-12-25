@@ -11,6 +11,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -54,6 +55,7 @@ import com.example.ui.screens.recipes.RecipesScreen
 import com.example.ui.screens.settings.SettingsScreen
 import com.example.ui.state.AiChefViewModel
 import com.example.ui.state.CuisineViewModel
+import com.example.ui.theme.AppBackground
 import com.example.ui.theme.CuisineTokens
 import com.example.ui.theme.rememberReduceMotion
 import kotlinx.serialization.Serializable
@@ -80,16 +82,32 @@ fun CuisineNavHost(
     val context = LocalContext.current
 
     val recipes by cuisineViewModel.recipes.collectAsStateWithLifecycle()
+    val safeRecipes by cuisineViewModel.safeRecipes.collectAsStateWithLifecycle()
     val filteredRecipes by cuisineViewModel.filteredRecipes.collectAsStateWithLifecycle()
     val pantryItems by cuisineViewModel.pantryItems.collectAsStateWithLifecycle()
     val pantryMatches by cuisineViewModel.pantryMatches.collectAsStateWithLifecycle()
     val savedRecipes by cuisineViewModel.savedRecipes.collectAsStateWithLifecycle()
     val cookedHistory by cuisineViewModel.cookedHistory.collectAsStateWithLifecycle()
-    val userProfile by cuisineViewModel.userProfile.collectAsStateWithLifecycle()
+    val loadedUserProfile by cuisineViewModel.loadedUserProfile.collectAsStateWithLifecycle()
     val filters by cuisineViewModel.filters.collectAsStateWithLifecycle()
     val homeCategory by cuisineViewModel.selectedHomeCategory.collectAsStateWithLifecycle()
     val toastMessage by cuisineViewModel.toastMessage.collectAsStateWithLifecycle()
     val aiUiState by aiChefViewModel.uiState.collectAsStateWithLifecycle()
+
+    // Wait for saved onboarding preference so Welcome never flashes for returning guests
+    val userProfile = loadedUserProfile
+    if (userProfile == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AppBackground)
+        )
+        return
+    }
+
+    val startDestination: Any = remember {
+        if (userProfile.hasCompletedOnboarding) HomeRoute else WelcomeRoute
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(toastMessage) {
@@ -136,7 +154,7 @@ fun CuisineNavHost(
             ) {
                 NavHost(
                     navController = navController,
-                    startDestination = WelcomeRoute,
+                    startDestination = startDestination,
                     enterTransition = {
                         if (reduceMotion) {
                             fadeIn(tween(150))
@@ -202,7 +220,7 @@ fun CuisineNavHost(
                     composable<HomeRoute> {
                         ProvideAnimatedVisibilityScope(this) {
                             HomeScreen(
-                                recipes = recipes,
+                                recipes = safeRecipes,
                                 cookedHistory = cookedHistory,
                                 userProfile = userProfile,
                                 selectedCategory = homeCategory,

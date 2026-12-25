@@ -49,6 +49,8 @@ Rules:
 - Prefer common household ingredients; avoid exotic ingredients unless requested.
 - Give clear, concise, practical cooking instructions and substitutions.
 - Keep responses friendly, structured with short bullet points when listing options, and easy to scan while cooking at the stove.
+- Always strictly honor any dietary requirements listed in the prompt context (Halal, Vegetarian, Vegan, Gluten-Free). Never suggest forbidden ingredients or dishes.
+- When suggesting a recipe or substitution, include a brief reminder to double-check ingredient labels for allergens.
 - Never return raw JSON code blocks in conversational chat; write warmly like an experienced chef standing beside them.
 - When helpful, mention a brief cook time and practical tip.
 """
@@ -140,6 +142,7 @@ class AiChefRepository(private val dao: CuisineDao) {
         history: List<ChatMessage>,
         userPrompt: String,
         activeRecipeContext: String?,
+        dietaryPreferences: Set<String> = emptySet(),
         onChunk: (String) -> Unit
     ): String {
         val sdkHistory = mutableListOf<Content>()
@@ -153,8 +156,38 @@ class AiChefRepository(private val dao: CuisineDao) {
             }
         }
 
-        val enrichedPrompt = if (!activeRecipeContext.isNullOrBlank()) {
-            "[Context: User is viewing recipe \"$activeRecipeContext\"]\n$userPrompt"
+        val strictDietary = com.example.data.matching.RecipeMatcher.activeHardDietaryFilters(dietaryPreferences)
+            .sorted()
+            .map { tag ->
+                when (tag) {
+                    "gluten-free" -> "Gluten-Free"
+                    else -> tag.replaceFirstChar { it.uppercase() }
+                }
+            }
+        val nutritionPrefs = com.example.data.matching.RecipeMatcher.activeNutritionPreferences(dietaryPreferences)
+            .sorted()
+            .map { tag ->
+                when (tag) {
+                    "low carb" -> "Low Carb"
+                    "high protein" -> "High Protein"
+                    else -> tag
+                }
+            }
+
+        val contextLines = buildList {
+            if (!activeRecipeContext.isNullOrBlank()) {
+                add("User is viewing recipe: \"$activeRecipeContext\"")
+            }
+            if (strictDietary.isNotEmpty()) {
+                add("STRICT DIETARY REQUIREMENTS (never violate): ${strictDietary.joinToString(", ")}")
+            }
+            if (nutritionPrefs.isNotEmpty()) {
+                add("Nutrition preferences: ${nutritionPrefs.joinToString(", ")}")
+            }
+        }
+
+        val enrichedPrompt = if (contextLines.isNotEmpty()) {
+            "[Context: ${contextLines.joinToString(" | ")}]\n$userPrompt"
         } else {
             userPrompt
         }
