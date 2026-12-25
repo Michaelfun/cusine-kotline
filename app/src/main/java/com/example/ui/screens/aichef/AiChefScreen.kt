@@ -73,6 +73,7 @@ import com.example.ui.components.LocalSharedPhotoCoordinator
 import com.example.ui.components.TypingIndicatorDots
 import com.example.ui.components.bouncyClickable
 import com.example.ui.components.sharedRecipePhoto
+import com.example.ui.components.softCard
 import com.example.ui.state.AiChefUiState
 import com.example.ui.theme.AccentAmber
 import com.example.ui.theme.AppBackground
@@ -87,9 +88,9 @@ import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.rememberReduceMotion
 
 /**
- * Calm Apple-style AI Chef screen on solid #1C1A19:
+ * Warm light AI Chef screen on #F5EDE4:
  * - Clean header with soft back/reset buttons (>= 48dp targets)
- * - Warm matte bubbles (#292624 assistant, #F28C38 user with #1C1A19 text)
+ * - Warm matte bubbles (#FBF7EE assistant, #C2461F user with white text)
  * - Shared-element photo expansion on suggested recipe cards
  * - Input bar clears the curved bottom navigation bar & raised ball cleanly when keyboard is closed,
  *   and hugs the keyboard tightly when typing
@@ -159,8 +160,11 @@ fun AiChefScreen(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(CircleShape)
-                        .background(CardSurface),
+                        .softCard(
+                            cornerRadius = 22.dp,
+                            fillColor = CardSurface,
+                            elevation = 2.dp
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -214,8 +218,11 @@ fun AiChefScreen(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(CircleShape)
-                        .background(CardSurface),
+                        .softCard(
+                            cornerRadius = 22.dp,
+                            fillColor = CardSurface,
+                            elevation = 2.dp
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

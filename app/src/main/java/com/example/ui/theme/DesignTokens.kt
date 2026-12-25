@@ -36,10 +36,10 @@ object CuisineTokens {
     val RadiusSheet = 24.dp
     val RadiusPill = 50.dp
 
-    // Soft Elevation Shadows
-    val ShadowCard = 6.dp
-    val ShadowDeck = 10.dp
-    val ShadowBar = 12.dp
+    // Soft, Shallow Elevation Shadows (no glows)
+    val ShadowCard = 3.dp
+    val ShadowDeck = 5.dp
+    val ShadowBar = 4.dp
 
     // Fluid Motion Timing (200 - 350ms)
     const val DurationFastMs = 200

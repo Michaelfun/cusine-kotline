@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -50,10 +51,11 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 
 /**
- * Calm Apple-style Welcome screen on solid #1C1A19:
- * - Static hero photo with clean gradient fade (no looping Ken Burns or bouncing arrows)
- * - Bold editorial title, concise subtitle & single amber primary action (#F28C38 / #1C1A19)
- * - One-time staggered entrances honoring Reduce Motion
+ * Warm light Welcome screen featuring background3:
+ * - Light #F5EDE4 top fade keeps dark status bar icons and wordmark readable
+ * - Clear middle reveals the rising steam and skillet from background3
+ * - Warm espresso #241C18 bottom fade keeps headline, subtitle, dots, and Skip crisp
+ * - Single terracotta accent CTA (#C2461F) with white text
  */
 @Composable
 fun WelcomeScreen(
@@ -66,8 +68,8 @@ fun WelcomeScreen(
             .background(AppBackground)
     ) {
         Image(
-            painter = painterResource(id = R.drawable.img_hero_welcome),
-            contentDescription = "Artisanal kitchen dishes",
+            painter = painterResource(id = R.drawable.img_welcome_bg3),
+            contentDescription = "Simmering tomato skillet with fresh herbs",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
@@ -78,11 +80,13 @@ fun WelcomeScreen(
                 .background(
                     Brush.verticalGradient(
                         colorStops = arrayOf(
-                            0.0f to AppBackground.copy(alpha = 0.58f),
-                            0.35f to AppBackground.copy(alpha = 0.14f),
-                            0.62f to AppBackground.copy(alpha = 0.72f),
-                            0.84f to AppBackground.copy(alpha = 0.96f),
-                            1.0f to AppBackground
+                            0.0f to AppBackground.copy(alpha = 0.90f),
+                            0.14f to AppBackground.copy(alpha = 0.56f),
+                            0.28f to Color.Transparent,
+                            0.60f to Color.Transparent,
+                            0.76f to Color(0xCC241C18),
+                            0.90f to Color(0xF0241C18),
+                            1.0f to Color(0xFF241C18)
                         )
                     )
                 )
@@ -124,7 +128,7 @@ fun WelcomeScreen(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
                     ),
-                    color = AccentAmber
+                    color = AppBackground.copy(alpha = 0.88f)
                 )
             }
 
@@ -139,7 +143,7 @@ fun WelcomeScreen(
                         letterSpacing = (-0.6).sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = TextPrimary
+                    color = OnAccent
                 )
             }
 
@@ -152,7 +156,7 @@ fun WelcomeScreen(
                         fontSize = 16.sp,
                         lineHeight = 23.sp
                     ),
-                    color = TextSecondary
+                    color = AppBackground.copy(alpha = 0.82f)
                 )
             }
 
@@ -211,13 +215,13 @@ fun WelcomeScreen(
                         modifier = Modifier
                             .size(4.dp)
                             .clip(CircleShape)
-                            .background(SeparatorWarm)
+                            .background(AppBackground.copy(alpha = 0.45f))
                     )
                     Box(
                         modifier = Modifier
                             .size(4.dp)
                             .clip(CircleShape)
-                            .background(SeparatorWarm)
+                            .background(AppBackground.copy(alpha = 0.45f))
                     )
                 }
 
@@ -233,7 +237,7 @@ fun WelcomeScreen(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
                         ),
-                        color = TextSecondary
+                        color = AppBackground.copy(alpha = 0.86f)
                     )
                 }
             }

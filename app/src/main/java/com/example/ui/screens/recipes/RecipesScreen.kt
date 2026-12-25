@@ -82,9 +82,9 @@ import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.rememberReduceMotion
 
 /**
- * Calm Apple-style Recipes screen on solid #1C1A19:
+ * Warm light Recipes screen on #F5EDE4:
  * - Large bold title, subtle count, layout toggle & filter button (>= 48dp targets)
- * - Clean search field on #35312E and minimal cuisine filter capsules
+ * - Clean search field on #EFE6DA and minimal cuisine filter capsules
  * - Roomy 2-column grid or single-column list cards showing photo, name & prep time only
  * - Shared-element photo expansion into RecipeDetailScreen
  * - Slide-up filter sheet honoring Reduce Motion
@@ -158,8 +158,11 @@ fun RecipesScreen(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .clip(CircleShape)
-                                .background(CardSurface),
+                                .softCard(
+                                    cornerRadius = 22.dp,
+                                    fillColor = CardSurface,
+                                    elevation = 2.dp
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -182,8 +185,11 @@ fun RecipesScreen(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .clip(CircleShape)
-                                .background(if (hasActiveFilters) AccentAmber else CardSurface),
+                                .softCard(
+                                    cornerRadius = 22.dp,
+                                    fillColor = if (hasActiveFilters) AccentAmber else CardSurface,
+                                    elevation = 2.dp
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -276,8 +282,11 @@ fun RecipesScreen(
                     Box(
                         modifier = Modifier
                             .heightIn(min = CuisineTokens.TouchTargetMin)
-                            .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
-                            .background(bg)
+                            .softCard(
+                                cornerRadius = CuisineTokens.RadiusPill,
+                                fillColor = bg,
+                                elevation = if (isActive) 0.dp else 2.dp
+                            )
                             .bouncyClickable(pressedScale = 0.95f) { onSelectCategory(cat.id) }
                             .padding(horizontal = 18.dp, vertical = 10.dp)
                             .testTag("recipes_cat_pill_${cat.id.lowercase()}"),
@@ -431,7 +440,7 @@ fun RecipesScreen(
         }
     }
 
-    // Slide-up Filter Sheet on SheetSurface (#35312E)
+    // Slide-up Filter Sheet on SheetSurface (#EFE6DA)
     if (showFilterSheet) {
         var tempMaxTime by remember { mutableStateOf(filters.maxCookTimeMinutes) }
         var tempDiff by remember { mutableStateOf(filters.difficulty) }

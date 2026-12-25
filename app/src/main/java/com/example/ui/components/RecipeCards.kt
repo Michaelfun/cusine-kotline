@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Recipe
 import com.example.data.model.resolveRecipeImage
+import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.Ember
 import com.example.ui.theme.GoldAmber
 import com.example.ui.theme.GraphiteElevated
@@ -47,10 +49,10 @@ import com.example.ui.theme.GraphiteInset
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.IvoryInk
 import com.example.ui.theme.MintLive
-import com.example.ui.theme.ObsidianBg
-import com.example.ui.theme.PureWhite
+import com.example.ui.theme.OnAccent
 import com.example.ui.theme.SmokedCard
 import com.example.ui.theme.StoneMuted
+import com.example.ui.theme.TextPrimary
 import java.util.Locale
 
 /**
@@ -69,7 +71,7 @@ fun ShowcaseRecipeCard(
         modifier = modifier
             .fillMaxWidth()
             .height(250.dp)
-            .obsidianCard(cornerRadius = 28.dp, borderColor = Color.White.copy(alpha = 0.08f))
+            .obsidianCard(cornerRadius = 28.dp, borderColor = Color.Transparent)
             .bouncyClickable(pressedScale = 0.97f) {
                 coordinator.markSource(recipe.id, "showcase")
                 onClick()
@@ -91,10 +93,10 @@ fun ShowcaseRecipeCard(
                 .background(
                     Brush.verticalGradient(
                         colorStops = arrayOf(
-                            0.0f to ObsidianBg.copy(alpha = 0.68f),
+                            0.0f to Color(0x8A241C18),
                             0.35f to Color.Transparent,
                             0.62f to Color.Transparent,
-                            1.0f to ObsidianBg.copy(alpha = 0.88f)
+                            1.0f to Color(0xB8241C18)
                         )
                     )
                 )
@@ -115,7 +117,7 @@ fun ShowcaseRecipeCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
                     ),
-                    color = PureWhite
+                    color = OnAccent
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -130,7 +132,7 @@ fun ShowcaseRecipeCard(
                     Text(
                         text = "${String.format(Locale.US, "%.1f", recipe.rating)} · ${recipe.difficulty}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = IvoryInk.copy(alpha = 0.86f)
+                        color = OnAccent.copy(alpha = 0.88f)
                     )
                 }
                 if (showMatchBadge && recipe.matchedIngredientsCount > 0) {
@@ -144,7 +146,7 @@ fun ShowcaseRecipeCard(
                         Text(
                             text = "${recipe.matchedIngredientsCount} matched",
                             style = MaterialTheme.typography.labelSmall,
-                            color = ObsidianBg
+                            color = OnAccent
                         )
                     }
                 }
@@ -159,8 +161,8 @@ fun ShowcaseRecipeCard(
                 .fillMaxWidth()
                 .padding(12.dp)
                 .clip(RoundedCornerShape(22.dp))
-                .background(ObsidianBg.copy(alpha = 0.72f))
-                .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(22.dp))
+                .background(CardSurface.copy(alpha = 0.94f))
+                .border(1.dp, Color.Transparent, RoundedCornerShape(22.dp))
                 .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -168,7 +170,7 @@ fun ShowcaseRecipeCard(
                 Text(
                     text = recipe.title,
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-                    color = PureWhite,
+                    color = TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -186,13 +188,13 @@ fun ShowcaseRecipeCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(PureWhite),
+                    .background(AccentAmber),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowOutward,
                     contentDescription = "Open recipe",
-                    tint = ObsidianBg,
+                    tint = OnAccent,
                     modifier = Modifier.size(21.dp)
                 )
             }
@@ -331,7 +333,7 @@ fun GridRecipeCard(
                     .align(Alignment.BottomStart)
                     .padding(8.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(ObsidianBg.copy(alpha = 0.78f))
+                    .background(CardSurface.copy(alpha = 0.92f))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text(
@@ -418,7 +420,7 @@ fun HorizontalRecipeCard(
                     .align(Alignment.BottomStart)
                     .padding(8.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(ObsidianBg.copy(alpha = 0.78f))
+                    .background(CardSurface.copy(alpha = 0.92f))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text(

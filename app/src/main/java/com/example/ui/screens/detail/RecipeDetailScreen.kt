@@ -90,11 +90,11 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 /**
- * Calm Apple-style Recipe Detail screen on solid #1C1A19:
+ * Warm light Recipe Detail screen on #F5EDE4:
  * - Full-bleed parallax hero photo receiving shared-element transition
- * - Clean summary card with dish name, description & quiet key metrics (no redundant badges/thumbnail)
+ * - Clean summary card with dish name, description & quiet key metrics
  * - Segmented control for Ingredients (animated check-off), Cook Mode (timer + checkable steps), Nutrition
- * - Bottom CTAs on clean floor: Chef AI & Mark Cooked (#F28C38 with #1C1A19 content)
+ * - Bottom CTAs on clean floor: Chef AI & Mark Cooked (#C2461F with white content)
  * - Respects rememberReduceMotion() everywhere
  */
 @Composable
@@ -163,8 +163,8 @@ fun RecipeDetailScreen(
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.0f to AppBackground.copy(alpha = 0.52f),
-                                0.35f to Color.Transparent,
+                                0.0f to AppBackground.copy(alpha = 0.68f),
+                                0.32f to Color.Transparent,
                                 0.80f to AppBackground.copy(alpha = 0.82f),
                                 1.0f to AppBackground
                             )
@@ -362,8 +362,11 @@ fun RecipeDetailScreen(
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(CircleShape)
-                        .background(SheetSurface.copy(alpha = 0.86f)),
+                        .softCard(
+                            cornerRadius = 21.dp,
+                            fillColor = CardSurface.copy(alpha = 0.94f),
+                            elevation = 2.dp
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -378,7 +381,7 @@ fun RecipeDetailScreen(
             AnimatedHeartButton(
                 isSaved = recipe.isSaved,
                 onToggle = onToggleSave,
-                containerColor = SheetSurface.copy(alpha = 0.86f),
+                containerColor = CardSurface.copy(alpha = 0.94f),
                 tintSaved = AccentAmber,
                 tintUnsaved = TextPrimary,
                 modifier = Modifier.testTag("detail_save_button")

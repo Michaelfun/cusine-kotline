@@ -57,7 +57,7 @@ import kotlin.math.abs
 /**
  * Stacked swipeable card deck inspired by the attached reference layout,
  * reserved exclusively for Featured / Chef's Specials.
- * Soft light mode (#FCFCFB), large round food photo, dish name, and prep time only.
+ * Warm light mode (#FBF7EE), large round food photo, dish name, and prep time only.
  */
 @Composable
 fun StackedSpecialsDeck(
@@ -170,7 +170,7 @@ fun StackedSpecialsDeck(
                         modifier = Modifier
                             .size(196.dp)
                             .shadow(
-                                elevation = 12.dp,
+                                elevation = 5.dp,
                                 shape = CircleShape,
                                 ambientColor = ShadowSoftAmbient,
                                 spotColor = ShadowSoftSpot
@@ -267,7 +267,7 @@ fun MenuGridCard(
                 .aspectRatio(1f)
                 .sharedRecipePhoto(recipeId = recipe.id, source = "grid")
                 .shadow(
-                    elevation = 6.dp,
+                    elevation = 3.dp,
                     shape = CircleShape,
                     ambientColor = ShadowSoftAmbient,
                     spotColor = ShadowSoftSpot
@@ -337,7 +337,7 @@ fun MenuListRow(
                 .size(72.dp)
                 .sharedRecipePhoto(recipeId = recipe.id, source = "list")
                 .shadow(
-                    elevation = 4.dp,
+                    elevation = 2.dp,
                     shape = CircleShape,
                     ambientColor = ShadowSoftAmbient,
                     spotColor = ShadowSoftSpot

@@ -77,8 +77,8 @@ import com.example.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.delay
 
 /**
- * Calm warm-dark card surface: matte #292624 fill, 20dp corner radius,
- * very soft diffuse shadow, and zero harsh borders.
+ * Warm light card surface: #FBF7EE fill, 20dp corner radius,
+ * soft shallow warm shadow, and zero harsh borders.
  */
 fun Modifier.softCard(
     cornerRadius: Dp = CuisineTokens.RadiusCard,
@@ -127,7 +127,7 @@ fun SkeletonBlock(
 }
 
 /**
- * Image with warm dark placeholder backdrop and calm fade-in (260ms).
+ * Image with warm light placeholder backdrop and calm fade-in (260ms).
  * Automatically skips animation when Reduce Motion is enabled.
  */
 @Composable
@@ -509,20 +509,9 @@ fun TypingIndicatorDots(
 }
 
 /**
- * Subtle static warm ambient backdrop (no endless looping drift animation).
+ * No-op in the warm light theme (no glows or radial atmospheric halos).
  */
 @Composable
 fun EmberGlowAtmosphere(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(AccentAmber.copy(alpha = 0.14f), Color.Transparent)
-            ),
-            radius = size.minDimension * 0.68f,
-            center = Offset(
-                x = size.width * 0.78f,
-                y = size.height * 0.22f
-            )
-        )
-    }
+    // Intentionally empty: warm light theme uses flat #F5EDE4 background without glows.
 }

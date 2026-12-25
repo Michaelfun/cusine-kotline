@@ -81,10 +81,10 @@ import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.rememberReduceMotion
 
 /**
- * Calm Apple-style Pantry screen on solid #1C1A19:
+ * Warm light Pantry screen on #F5EDE4:
  * - Clean header with soft back control and Clear action
- * - Inset ingredient entry field on #35312E
- * - Active ingredient chips in amber accent (#F28C38 with #1C1A19 content)
+ * - Inset ingredient entry field on #EFE6DA
+ * - Active ingredient chips in terracotta accent (#C2461F with white content)
  * - Minimal Quick Add category pills & clean 3-column ingredient tiles
  * - Primary CTA elevated cleanly above the curved notch bottom bar
  * - Slide-up matched recipes sheet using MenuListRow & CuisineModalSheet
@@ -145,8 +145,11 @@ fun PantryScreen(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .clip(CircleShape)
-                                .background(CardSurface),
+                                .softCard(
+                                    cornerRadius = 22.dp,
+                                    fillColor = CardSurface,
+                                    elevation = 2.dp
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -380,8 +383,11 @@ fun PantryScreen(
                                 Box(
                                     modifier = Modifier
                                         .heightIn(min = CuisineTokens.TouchTargetMin)
-                                        .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
-                                        .background(bg)
+                                        .softCard(
+                                            cornerRadius = CuisineTokens.RadiusPill,
+                                            fillColor = bg,
+                                            elevation = if (active) 0.dp else 2.dp
+                                        )
                                         .bouncyClickable(pressedScale = 0.95f) { activeCat = id }
                                         .padding(horizontal = 16.dp, vertical = 10.dp),
                                     contentAlignment = Alignment.Center
@@ -429,8 +435,11 @@ fun PantryScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .heightIn(min = 92.dp)
-                                                .clip(RoundedCornerShape(CuisineTokens.RadiusInner))
-                                                .background(tileBg)
+                                                .softCard(
+                                                    cornerRadius = CuisineTokens.RadiusInner,
+                                                    fillColor = tileBg,
+                                                    elevation = if (isAdded) 0.dp else 2.dp
+                                                )
                                                 .bouncyClickable(pressedScale = 0.95f) {
                                                     if (isAdded) onRemoveIngredient(sug.label)
                                                     else onAddIngredient(sug.label)

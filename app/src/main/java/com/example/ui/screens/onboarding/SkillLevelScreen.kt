@@ -43,6 +43,7 @@ import com.example.data.model.CuisineCatalogMeta
 import com.example.ui.components.AnimatedCheckMark
 import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.bouncyClickable
+import com.example.ui.components.softCard
 import com.example.ui.theme.AccentAmber
 import com.example.ui.theme.AppBackground
 import com.example.ui.theme.CardSurface
@@ -55,9 +56,9 @@ import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.rememberReduceMotion
 
 /**
- * Calm Apple-style Skill Level picker on solid #1C1A19:
- * - Clean borderless option cards with AnimatedCheckMark selection feedback
- * - Warm amber accent (#F28C38 with #1C1A19 text)
+ * Warm light Skill Level picker on #F5EDE4:
+ * - Soft-elevated option cards with AnimatedCheckMark selection feedback
+ * - Single terracotta accent (#C2461F with white text/icons)
  * - Respects rememberReduceMotion()
  */
 @Composable
@@ -148,8 +149,11 @@ fun SkillLevelScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(CuisineTokens.RadiusCard))
-                            .background(cardBg)
+                            .softCard(
+                                cornerRadius = CuisineTokens.RadiusCard,
+                                fillColor = cardBg,
+                                elevation = 2.dp
+                            )
                             .bouncyClickable(pressedScale = 0.97f) { onSelectLevel(option.id) }
                             .padding(16.dp)
                             .testTag("skill_option_${option.id.lowercase().replace(" ", "_")}"),
@@ -177,7 +181,7 @@ fun SkillLevelScreen(
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold
                                 ),
-                                color = TextPrimary
+                                color = if (isSelected) AccentAmber else TextPrimary
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(

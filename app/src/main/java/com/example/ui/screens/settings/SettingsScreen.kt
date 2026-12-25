@@ -73,11 +73,11 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 
 /**
- * Calm Apple-style Settings screen on solid #1C1A19:
+ * Warm light Settings screen on #F5EDE4:
  * - Soft back button and large bold title
- * - Grouped inset cards (#292624) with subtle hairline separators
- * - Slide-up sheets on #35312E honoring Reduce Motion
- * - Single warm amber accent (#F28C38 with #1C1A19 text)
+ * - Grouped inset cards (#FBF7EE) with subtle hairline separators
+ * - Slide-up sheets on #EFE6DA honoring Reduce Motion
+ * - Single terracotta accent (#C2461F with white text)
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -114,8 +114,11 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(CircleShape)
-                        .background(CardSurface),
+                        .softCard(
+                            cornerRadius = 22.dp,
+                            fillColor = CardSurface,
+                            elevation = 2.dp
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

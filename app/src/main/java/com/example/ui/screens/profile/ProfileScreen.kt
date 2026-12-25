@@ -76,7 +76,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Calm Apple-style Profile screen on solid #1C1A19:
+ * Warm light Profile screen on #F5EDE4:
  * - Clean header with large title and soft Settings button
  * - Uncluttered avatar, name, bio & Share Profile pill
  * - Single calm summary card showing 3 key numbers (Cooked, Saved, Streak)
@@ -124,8 +124,11 @@ fun ProfileScreen(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(CircleShape)
-                            .background(CardSurface),
+                            .softCard(
+                                cornerRadius = 22.dp,
+                                fillColor = CardSurface,
+                                elevation = 2.dp
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -150,8 +153,11 @@ fun ProfileScreen(
                 Box(
                     modifier = Modifier
                         .size(88.dp)
-                        .clip(CircleShape)
-                        .background(CardSurface),
+                        .softCard(
+                            cornerRadius = 44.dp,
+                            fillColor = CardSurface,
+                            elevation = 3.dp
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -412,7 +418,7 @@ private fun DiaryHistoryRow(
                 .size(64.dp)
                 .sharedRecipePhoto(item.recipeId, "history_${item.id}")
                 .shadow(
-                    elevation = 4.dp,
+                    elevation = 2.dp,
                     shape = CircleShape,
                     ambientColor = ShadowSoftAmbient,
                     spotColor = ShadowSoftSpot

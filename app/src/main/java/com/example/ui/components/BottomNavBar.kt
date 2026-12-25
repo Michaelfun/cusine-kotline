@@ -85,8 +85,8 @@ enum class MainTab(
 
 /**
  * Custom bottom navigation bar inspired by Mobile_Menu_UI_Design:
- * - Solid #292624 bar with smooth curved concave notch drawn via custom Path
- * - Selected icon nested inside a raised #F28C38 accent ball (#1C1A19 icon)
+ * - Warm #FBF7EE bar with smooth curved concave notch drawn via custom Path
+ * - Selected icon nested inside a raised #C2461F accent ball (white icon)
  * - ~450ms choreography on tab change: notch closes -> ball arcs across ->
  *   notch opens under new tab -> ball lands with a soft spring bounce
  * - Fast repeated taps interrupt and redirect the ball smoothly from mid-air
@@ -228,7 +228,7 @@ fun CuisineBottomNavBar(
                 .height(totalHeight)
                 .onSizeChanged { measuredWidthPx = it.width.toFloat() }
         ) {
-            // Custom curved notch bar (#292624)
+            // Custom curved notch bar (#FBF7EE)
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -293,7 +293,7 @@ fun CuisineBottomNavBar(
                 )
             }
 
-            // Raised jumping accent ball (#F28C38 with #1C1A19 icon)
+            // Raised jumping accent ball
             if (measuredWidthPx > 0f) {
                 val ballSizePx = with(density) { ballSize.toPx() }
                 val barTopPx = with(density) { arcHeadroom.toPx() }
@@ -315,7 +315,7 @@ fun CuisineBottomNavBar(
                             scaleY = ballScale.value
                         }
                         .shadow(
-                            elevation = 8.dp,
+                            elevation = 4.dp,
                             shape = CircleShape,
                             ambientColor = ShadowSoftSpot,
                             spotColor = ShadowSoftSpot

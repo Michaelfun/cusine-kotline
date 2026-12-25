@@ -222,7 +222,7 @@ fun YourSpecialsArc(
                                 enabled = absOffset < 0.45f
                             )
                             .shadow(
-                                elevation = if (absOffset < 0.35f) 14.dp else 4.dp,
+                                elevation = if (absOffset < 0.35f) 5.dp else 2.dp,
                                 shape = CircleShape,
                                 ambientColor = ShadowSoftSpot,
                                 spotColor = ShadowSoftSpot

@@ -1,10 +1,10 @@
 package com.example.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-private val WarmDarkColorScheme = darkColorScheme(
+private val WarmLightColorScheme = lightColorScheme(
     primary = AccentAmber,
     onPrimary = OnAccent,
     primaryContainer = AccentAmberSoft,
@@ -24,13 +24,13 @@ private val WarmDarkColorScheme = darkColorScheme(
     outline = SeparatorWarm,
     outlineVariant = SeparatorWarm,
     error = SystemDanger,
-    onError = AppBackground
+    onError = OnAccent
 )
 
 @Composable
 fun CuisineTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = WarmDarkColorScheme,
+        colorScheme = WarmLightColorScheme,
         typography = CuisineTypography,
         shapes = CuisineShapes,
         content = content

@@ -50,6 +50,7 @@ import com.example.ui.components.SkeletonBlock
 import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.YourSpecialsArc
 import com.example.ui.components.bouncyClickable
+import com.example.ui.components.softCard
 import com.example.ui.theme.AccentAmber
 import com.example.ui.theme.AppBackground
 import com.example.ui.theme.BarTranslucent
@@ -62,7 +63,7 @@ import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.rememberReduceMotion
 
 /**
- * Calm Apple-style Home screen on solid #1C1A19:
+ * Warm light Home screen on #F5EDE4:
  * - Translucent top bar on scroll with large bold title and profile button
  * - Single clean "What's in your fridge?" shortcut
  * - "Your Specials": personal cooking diary on a curved warm Canvas string arc
@@ -285,8 +286,11 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier
                         .size(CuisineTokens.TouchTargetMin)
-                        .clip(CircleShape)
-                        .background(CardSurface)
+                        .softCard(
+                            cornerRadius = 24.dp,
+                            fillColor = CardSurface,
+                            elevation = 2.dp
+                        )
                         .bouncyClickable(pressedScale = 0.94f, onClick = onOpenProfile)
                         .testTag("home_profile_avatar"),
                     contentAlignment = Alignment.Center

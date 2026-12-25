@@ -3,27 +3,27 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // =============================================================================
-// Warm Dark Apple-Style Theme Tokens (No pure black)
+// Warm Light Theme Tokens
 // =============================================================================
-val AppBackground = Color(0xFF1C1A19)          // Solid warm charcoal canvas
-val CardSurface = Color(0xFF292624)            // Elevated card & bottom bar surface
-val SheetSurface = Color(0xFF35312E)           // Sheets, menus, and subtle inputs
-val BarTranslucent = Color(0xEB1C1A19)         // Clean top bar tint when scrolled
-val SeparatorWarm = Color(0xFF3D3834)          // Subtle warm divider hairline
+val AppBackground = Color(0xFFF5EDE4)          // Warm cream canvas
+val CardSurface = Color(0xFFFBF7EE)            // Cards & bottom bar surface
+val SheetSurface = Color(0xFFEFE6DA)           // Sheets, menus, and subtle inputs
+val BarTranslucent = Color(0xEBF5EDE4)         // Clean top bar tint when scrolled
+val SeparatorWarm = Color(0xFFE3D8CA)          // Subtle warm divider hairline
 
-val TextPrimary = Color(0xFFF5F1EC)            // Warm crisp primary text
-val TextSecondary = Color(0xFFB5ADA5)          // Warm muted secondary text
+val TextPrimary = Color(0xFF241C18)            // Warm espresso primary text
+val TextSecondary = Color(0xFF6B5D54)          // Warm muted secondary text
 
-val AccentAmber = Color(0xFFF28C38)            // Single warm signature accent
-val AccentAmberDeep = Color(0xFFD67424)        // Pressed anchor
-val AccentAmberSoft = Color(0x26F28C38)        // Subtle selected wash
-val OnAccent = Color(0xFF1C1A19)               // #1C1A19 content on top of #F28C38
+val AccentAmber = Color(0xFFC2461F)            // Terracotta signature accent
+val AccentAmberDeep = Color(0xFFA33918)        // Pressed anchor
+val AccentAmberSoft = Color(0x1AC2461F)        // Subtle selected wash
+val OnAccent = Color(0xFFFFFFFF)               // White content on #C2461F
 
-val SystemSuccess = Color(0xFF4CC38A)          // Calm confirmation green
-val SystemDanger = Color(0xFFFF6B6B)           // Calm error/destructive red
+val SystemSuccess = Color(0xFF2E7D52)          // Confirmation green (light contrast)
+val SystemDanger = Color(0xFFB83227)           // Error/destructive red (light contrast)
 
-val ShadowSoftAmbient = Color(0x2412100F)      // Soft warm shadow (no pure black)
-val ShadowSoftSpot = Color(0x3612100F)         // Soft directional warm shadow
+val ShadowSoftAmbient = Color(0x0E241C18)      // Soft, shallow warm shadow
+val ShadowSoftSpot = Color(0x16241C18)         // Soft directional warm shadow
 
 // =============================================================================
 // Shared Token Aliases (Keep every screen synchronized via theme files)
@@ -47,12 +47,12 @@ val SmokedCard = CardSurface
 val GraphiteElevated = SheetSurface
 val GraphiteInset = SheetSurface
 val HairlineBorder = SeparatorWarm
-val GlassHighlight = Color(0x16F5F1EC)
+val GlassHighlight = Color(0x14241C18)
 
 val Ember = AccentAmber
 val EmberDeep = AccentAmberDeep
 val EmberSoft = AccentAmberSoft
-val EmberGlow = Color(0x38F28C38)
+val EmberGlow = Color.Transparent
 
 val GoldAmber = AccentAmber
 val GoldSoft = AccentAmberSoft
