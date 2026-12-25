@@ -2,12 +2,12 @@ package com.example.ui.screens.recipes
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,22 +28,25 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.RestaurantMenu
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.ViewAgenda
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,31 +57,38 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.CuisineCatalogMeta
 import com.example.data.model.Recipe
-import com.example.ui.components.BrandLogoMark
-import com.example.ui.components.CompactRecipeListRow
-import com.example.ui.components.GridRecipeCard
-import com.example.ui.components.ModernIcons
-import com.example.ui.components.ShowcaseRecipeCard
+import com.example.ui.components.CuisineModalSheet
+import com.example.ui.components.MenuGridCard
+import com.example.ui.components.MenuListRow
 import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.bouncyClickable
-import com.example.ui.components.obsidianCard
-import com.example.ui.components.obsidianInput
+import com.example.ui.components.softCard
 import com.example.ui.state.RecipeFilters
-import com.example.ui.theme.Ember
-import com.example.ui.theme.EmberSoft
-import com.example.ui.theme.GraphiteInset
-import com.example.ui.theme.HairlineBorder
-import com.example.ui.theme.IvoryInk
-import com.example.ui.theme.ObsidianBg
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SmokedCard
-import com.example.ui.theme.StoneMuted
+import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AppBackground
+import com.example.ui.theme.BarTranslucent
+import com.example.ui.theme.CardSurface
+import com.example.ui.theme.CuisineTokens
+import com.example.ui.theme.OnAccent
+import com.example.ui.theme.SeparatorWarm
+import com.example.ui.theme.SheetSurface
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.rememberReduceMotion
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Calm Apple-style Recipes screen on solid #1C1A19:
+ * - Large bold title, subtle count, layout toggle & filter button (>= 48dp targets)
+ * - Clean search field on #35312E and minimal cuisine filter capsules
+ * - Roomy 2-column grid or single-column list cards showing photo, name & prep time only
+ * - Shared-element photo expansion into RecipeDetailScreen
+ * - Slide-up filter sheet honoring Reduce Motion
+ */
 @Composable
 fun RecipesScreen(
     recipes: List<Recipe>,
@@ -91,6 +101,11 @@ fun RecipesScreen(
     onToggleSave: (String) -> Unit
 ) {
     var showFilterSheet by remember { mutableStateOf(false) }
+    val reduceMotion = rememberReduceMotion()
+    val listState = rememberLazyListState()
+    val isScrolled by remember {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 12 }
+    }
 
     val activeMeta = remember(filters.selectedCategory) {
         CuisineCatalogMeta.categories.find { it.id == filters.selectedCategory }
@@ -101,79 +116,81 @@ fun RecipesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBg)
+            .background(AppBackground)
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
-        // Header
+        // Calm Header & Controls
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(ObsidianBg)
-                .padding(top = 12.dp, bottom = 10.dp)
+                .background(if (isScrolled) BarTranslucent else AppBackground)
+                .padding(top = 10.dp, bottom = 12.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = CuisineTokens.ScreenMargin),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    BrandLogoMark(size = 38.dp)
-                    Column {
-                        Text(
-                            text = "Explore",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 22.sp),
-                            color = PureWhite
-                        )
-                        Text(
-                            text = "${recipes.size} curated dishes",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = StoneMuted
-                        )
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Recipes",
+                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 32.sp),
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = if (activeMeta.id == "All") {
+                            "${recipes.size} dishes"
+                        } else {
+                            "${activeMeta.label} · ${recipes.size} dishes"
+                        },
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp),
+                        color = TextSecondary
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconButton(
                         onClick = onToggleLayout,
                         modifier = Modifier.testTag("recipes_layout_toggle")
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
-                                .obsidianCard(cornerRadius = 14.dp, fillColor = SmokedCard),
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(CardSurface),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = if (filters.isGridLayout) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
+                                imageVector = if (filters.isGridLayout) {
+                                    Icons.Outlined.ViewAgenda
+                                } else {
+                                    Icons.Outlined.GridView
+                                },
                                 contentDescription = "Switch card layout",
-                                tint = IvoryInk,
-                                modifier = Modifier.size(19.dp)
+                                tint = TextPrimary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
+
                     IconButton(
                         onClick = { showFilterSheet = true },
                         modifier = Modifier.testTag("recipes_filter_button")
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
-                                .obsidianCard(
-                                    cornerRadius = 14.dp,
-                                    fillColor = if (hasActiveFilters) Ember else SmokedCard,
-                                    borderColor = if (hasActiveFilters) Ember else HairlineBorder
-                                ),
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(if (hasActiveFilters) AccentAmber else CardSurface),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Tune,
+                                imageVector = Icons.Outlined.Tune,
                                 contentDescription = "Filter recipes",
-                                tint = if (hasActiveFilters) PureWhite else IvoryInk,
-                                modifier = Modifier.size(19.dp)
+                                tint = if (hasActiveFilters) OnAccent else TextPrimary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -182,37 +199,44 @@ fun RecipesScreen(
 
             Spacer(Modifier.height(14.dp))
 
-            // Inset Dark Search Bar
+            // Inset Search Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .height(50.dp)
-                    .obsidianInput(cornerRadius = 50.dp, fillColor = SmokedCard)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = CuisineTokens.ScreenMargin)
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(CuisineTokens.RadiusInner))
+                    .background(SheetSurface)
+                    .padding(start = 16.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Search,
+                    imageVector = Icons.Outlined.Search,
                     contentDescription = null,
-                    tint = StoneMuted,
+                    tint = TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
-                Spacer(Modifier.width(10.dp))
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Spacer(Modifier.width(12.dp))
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.CenterStart
+                ) {
                     if (filters.searchQuery.isEmpty()) {
                         Text(
-                            text = "Search recipes, cuisines, ingredients...",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = StoneMuted
+                            text = "Search recipes or ingredients",
+                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                            color = TextSecondary
                         )
                     }
                     BasicTextField(
                         value = filters.searchQuery,
                         onValueChange = onSearchChange,
                         singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = PureWhite),
-                        cursorBrush = SolidColor(Ember),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 16.sp,
+                            color = TextPrimary
+                        ),
+                        cursorBrush = SolidColor(AccentAmber),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("recipes_search_input")
@@ -223,7 +247,7 @@ fun RecipesScreen(
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Clear search",
-                            tint = StoneMuted,
+                            tint = TextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -232,139 +256,121 @@ fun RecipesScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            // Category Capsule Pills with Vector Icons
+            // Minimal Cuisine Filter Pills
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
+                contentPadding = PaddingValues(horizontal = CuisineTokens.ScreenMargin),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(CuisineCatalogMeta.categories, key = { it.id }) { cat ->
                     val isActive = cat.id == filters.selectedCategory
                     val bg by animateColorAsState(
-                        targetValue = if (isActive) Ember else SmokedCard,
-                        animationSpec = spring(),
+                        targetValue = if (isActive) AccentAmber else CardSurface,
+                        animationSpec = if (reduceMotion) tween(0) else CuisineTokens.softSpring(),
                         label = "pill_bg_${cat.id}"
                     )
-                    val borderCol by animateColorAsState(
-                        targetValue = if (isActive) Ember else HairlineBorder,
-                        animationSpec = spring(),
-                        label = "pill_border_${cat.id}"
+                    val labelColor by animateColorAsState(
+                        targetValue = if (isActive) OnAccent else TextPrimary,
+                        animationSpec = tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs),
+                        label = "pill_fg_${cat.id}"
                     )
-                    Row(
+                    Box(
                         modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(50))
+                            .heightIn(min = CuisineTokens.TouchTargetMin)
+                            .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                             .background(bg)
-                            .border(1.dp, borderCol, RoundedCornerShape(50))
-                            .bouncyClickable(pressedScale = 0.94f) { onSelectCategory(cat.id) }
-                            .padding(horizontal = 15.dp, vertical = 10.dp)
+                            .bouncyClickable(pressedScale = 0.95f) { onSelectCategory(cat.id) }
+                            .padding(horizontal = 18.dp, vertical = 10.dp)
                             .testTag("recipes_cat_pill_${cat.id.lowercase()}"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = ModernIcons.forCuisine(cat.id),
-                            contentDescription = null,
-                            tint = if (isActive) PureWhite else StoneMuted,
-                            modifier = Modifier.size(15.dp)
-                        )
                         Text(
                             text = cat.label,
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                            color = if (isActive) PureWhite else IvoryInk.copy(alpha = 0.85f)
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = 14.sp,
+                                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium
+                            ),
+                            color = labelColor
                         )
                     }
                 }
+            }
+
+            if (isScrolled) {
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(thickness = 0.5.dp, color = SeparatorWarm)
             }
         }
 
         // Content List / Grid
         AnimatedContent(
             targetState = filters.isGridLayout,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            transitionSpec = {
+                fadeIn(tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs)) togetherWith
+                    fadeOut(tween(if (reduceMotion) 0 else 140))
+            },
             label = "explore_layout_switch",
             modifier = Modifier.weight(1f)
         ) { isGrid ->
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 112.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                contentPadding = PaddingValues(
+                    start = CuisineTokens.ScreenMargin,
+                    end = CuisineTokens.ScreenMargin,
+                    top = 12.dp,
+                    bottom = 148.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(CuisineTokens.GridGap)
             ) {
-                item {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(EmberSoft),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = ModernIcons.forCuisine(activeMeta.id),
-                                contentDescription = null,
-                                tint = Ember,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = if (activeMeta.id == "All") "All Cuisines" else "${activeMeta.label} Cuisine",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = PureWhite
-                            )
-                            Text(
-                                text = activeMeta.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = StoneMuted
-                            )
-                        }
-                    }
-                }
-
                 if (recipes.isEmpty()) {
                     item {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .obsidianCard(cornerRadius = 26.dp, fillColor = SmokedCard)
-                                .padding(32.dp),
+                                .padding(top = 16.dp)
+                                .softCard(
+                                    cornerRadius = CuisineTokens.RadiusCard,
+                                    fillColor = CardSurface,
+                                    elevation = CuisineTokens.ShadowCard
+                                )
+                                .padding(horizontal = 24.dp, vertical = 32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(EmberSoft),
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(SheetSurface),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.RestaurantMenu,
                                     contentDescription = null,
-                                    tint = Ember,
-                                    modifier = Modifier.size(30.dp)
+                                    tint = AccentAmber,
+                                    modifier = Modifier.size(26.dp)
                                 )
                             }
-                            Spacer(Modifier.height(14.dp))
+                            Spacer(Modifier.height(16.dp))
                             Text(
-                                text = "No recipes match those filters",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = PureWhite
+                                text = "No recipes found",
+                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                                color = TextPrimary,
+                                textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Clear your search or try another cuisine.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = StoneMuted
+                                text = "Try clearing your search or filters.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary,
+                                textAlign = TextAlign.Center
                             )
-                            Spacer(Modifier.height(16.dp))
+                            Spacer(Modifier.height(20.dp))
                             Box(
                                 modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Ember)
-                                    .bouncyClickable {
+                                    .heightIn(min = CuisineTokens.TouchTargetMin)
+                                    .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                    .background(AccentAmber)
+                                    .bouncyClickable(pressedScale = 0.96f) {
                                         onSelectCategory("All")
                                         onSearchChange("")
                                         onUpdateFilters(null, null)
@@ -372,26 +378,33 @@ fun RecipesScreen(
                                     .padding(horizontal = 24.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("Reset Filters", style = MaterialTheme.typography.labelLarge, color = PureWhite)
+                                Text(
+                                    text = "Reset Filters",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = OnAccent
+                                )
                             }
                         }
                     }
                 } else if (isGrid) {
                     val rows = recipes.chunked(2)
-                    itemsIndexed(rows) { rowIdx, pair ->
+                    itemsIndexed(
+                        items = rows,
+                        key = { idx, pair -> "row_${idx}_${pair.first().id}" }
+                    ) { rowIdx, pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(CuisineTokens.GridGap)
                         ) {
                             pair.forEachIndexed { colIdx, recipe ->
                                 StaggeredEntrance(
                                     index = rowIdx * 2 + colIdx,
+                                    onceKey = "recipes_grid_${recipe.id}",
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    GridRecipeCard(
+                                    MenuGridCard(
                                         recipe = recipe,
-                                        onClick = { onOpenRecipe(recipe.id) },
-                                        onToggleSave = { onToggleSave(recipe.id) }
+                                        onClick = { onOpenRecipe(recipe.id) }
                                     )
                                 }
                             }
@@ -399,21 +412,18 @@ fun RecipesScreen(
                         }
                     }
                 } else {
-                    itemsIndexed(recipes, key = { _, r -> r.id }) { index, recipe ->
-                        StaggeredEntrance(index = index) {
-                            if (index == 0) {
-                                ShowcaseRecipeCard(
-                                    recipe = recipe,
-                                    onClick = { onOpenRecipe(recipe.id) },
-                                    onToggleSave = { onToggleSave(recipe.id) }
-                                )
-                            } else {
-                                CompactRecipeListRow(
-                                    recipe = recipe,
-                                    onClick = { onOpenRecipe(recipe.id) },
-                                    onToggleSave = { onToggleSave(recipe.id) }
-                                )
-                            }
+                    itemsIndexed(
+                        items = recipes,
+                        key = { _, r -> r.id }
+                    ) { index, recipe ->
+                        StaggeredEntrance(
+                            index = index,
+                            onceKey = "recipes_list_${recipe.id}"
+                        ) {
+                            MenuListRow(
+                                recipe = recipe,
+                                onClick = { onOpenRecipe(recipe.id) }
+                            )
                         }
                     }
                 }
@@ -421,83 +431,118 @@ fun RecipesScreen(
         }
     }
 
+    // Slide-up Filter Sheet on SheetSurface (#35312E)
     if (showFilterSheet) {
         var tempMaxTime by remember { mutableStateOf(filters.maxCookTimeMinutes) }
         var tempDiff by remember { mutableStateOf(filters.difficulty) }
 
-        ModalBottomSheet(
-            onDismissRequest = { showFilterSheet = false },
-            containerColor = SmokedCard,
-            contentColor = IvoryInk,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        CuisineModalSheet(
+            visible = true,
+            onDismiss = { showFilterSheet = false }
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 10.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.Start
             ) {
-                Text("Filter Recipes", style = MaterialTheme.typography.headlineMedium, color = PureWhite)
+                Text(
+                    text = "Filter Recipes",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = TextPrimary
+                )
+
                 Spacer(Modifier.height(20.dp))
 
-                Text("Max Cook Time", style = MaterialTheme.typography.titleSmall, color = StoneMuted)
+                Text(
+                    text = "Prep Time",
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
+                    color = TextSecondary
+                )
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(null to "Any", 20 to "<= 20m", 35 to "<= 35m", 45 to "<= 45m").forEach { (value, label) ->
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        null to "Any",
+                        20 to "20m or less",
+                        35 to "35m or less",
+                        45 to "45m or less"
+                    ).forEach { (value, label) ->
                         val active = tempMaxTime == value
                         Box(
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (active) Ember else GraphiteInset)
-                                .border(1.dp, if (active) Ember else HairlineBorder, RoundedCornerShape(50))
-                                .bouncyClickable { tempMaxTime = value }
-                                .padding(horizontal = 15.dp, vertical = 10.dp),
+                                .heightIn(min = CuisineTokens.TouchTargetMin)
+                                .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                .background(if (active) AccentAmber else CardSurface)
+                                .bouncyClickable(pressedScale = 0.95f) { tempMaxTime = value }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = if (active) PureWhite else IvoryInk
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = 14.sp,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
+                                ),
+                                color = if (active) OnAccent else TextPrimary
                             )
                         }
                     }
                 }
 
                 Spacer(Modifier.height(20.dp))
-                Text("Difficulty", style = MaterialTheme.typography.titleSmall, color = StoneMuted)
+
+                Text(
+                    text = "Difficulty",
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
+                    color = TextSecondary
+                )
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(null to "Any", "Easy" to "Easy", "Medium" to "Medium", "Hard" to "Hard").forEach { (value, label) ->
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        null to "Any",
+                        "Easy" to "Easy",
+                        "Medium" to "Medium",
+                        "Hard" to "Hard"
+                    ).forEach { (value, label) ->
                         val active = tempDiff == value
                         Box(
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (active) Ember else GraphiteInset)
-                                .border(1.dp, if (active) Ember else HairlineBorder, RoundedCornerShape(50))
-                                .bouncyClickable { tempDiff = value }
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                                .heightIn(min = CuisineTokens.TouchTargetMin)
+                                .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                .background(if (active) AccentAmber else CardSurface)
+                                .bouncyClickable(pressedScale = 0.95f) { tempDiff = value }
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = if (active) PureWhite else IvoryInk
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = 14.sp,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
+                                ),
+                                color = if (active) OnAccent else TextPrimary
                             )
                         }
                     }
                 }
 
                 Spacer(Modifier.height(28.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(52.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(GraphiteInset)
-                            .border(1.dp, HairlineBorder, RoundedCornerShape(50))
-                            .bouncyClickable {
+                            .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                            .background(CardSurface)
+                            .bouncyClickable(pressedScale = 0.96f) {
                                 tempMaxTime = null
                                 tempDiff = null
                                 onUpdateFilters(null, null)
@@ -505,24 +550,34 @@ fun RecipesScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Clear", style = MaterialTheme.typography.titleSmall, color = IvoryInk)
+                        Text(
+                            text = "Clear",
+                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                            color = TextPrimary
+                        )
                     }
                     Box(
                         modifier = Modifier
                             .weight(2f)
                             .height(52.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(Ember)
-                            .bouncyClickable {
+                            .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                            .background(AccentAmber)
+                            .bouncyClickable(pressedScale = 0.96f) {
                                 onUpdateFilters(tempMaxTime, tempDiff)
                                 showFilterSheet = false
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Apply Filters", style = MaterialTheme.typography.titleSmall, color = PureWhite)
+                        Text(
+                            text = "Apply Filters",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = OnAccent
+                        )
                     }
                 }
-                Spacer(Modifier.height(24.dp))
             }
         }
     }

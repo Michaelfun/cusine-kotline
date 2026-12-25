@@ -244,6 +244,7 @@ fun MenuGridCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val coordinator = LocalSharedPhotoCoordinator.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -252,7 +253,10 @@ fun MenuGridCard(
                 fillColor = SurfaceCard,
                 elevation = CuisineTokens.ShadowCard
             )
-            .bouncyClickable(pressedScale = 0.97f, onClick = onClick)
+            .bouncyClickable(pressedScale = 0.97f) {
+                coordinator.markSource(recipe.id, "grid")
+                onClick()
+            }
             .padding(CuisineTokens.CardPadding)
             .testTag("menu_grid_card_${recipe.id}"),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -261,6 +265,7 @@ fun MenuGridCard(
             modifier = Modifier
                 .fillMaxWidth(0.88f)
                 .aspectRatio(1f)
+                .sharedRecipePhoto(recipeId = recipe.id, source = "grid")
                 .shadow(
                     elevation = 6.dp,
                     shape = CircleShape,
@@ -310,6 +315,7 @@ fun MenuListRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val coordinator = LocalSharedPhotoCoordinator.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -318,7 +324,10 @@ fun MenuListRow(
                 fillColor = SurfaceCard,
                 elevation = CuisineTokens.ShadowCard
             )
-            .bouncyClickable(pressedScale = 0.98f, onClick = onClick)
+            .bouncyClickable(pressedScale = 0.98f) {
+                coordinator.markSource(recipe.id, "list")
+                onClick()
+            }
             .padding(CuisineTokens.CardPadding)
             .testTag("menu_list_row_${recipe.id}"),
         verticalAlignment = Alignment.CenterVertically
@@ -326,6 +335,7 @@ fun MenuListRow(
         Box(
             modifier = Modifier
                 .size(72.dp)
+                .sharedRecipePhoto(recipeId = recipe.id, source = "list")
                 .shadow(
                     elevation = 4.dp,
                     shape = CircleShape,

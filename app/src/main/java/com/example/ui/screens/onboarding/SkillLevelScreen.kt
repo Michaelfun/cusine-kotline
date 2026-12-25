@@ -1,13 +1,8 @@
 package com.example.ui.screens.onboarding
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,11 +22,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,74 +34,84 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.CuisineCatalogMeta
+import com.example.ui.components.AnimatedCheckMark
 import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.bouncyClickable
-import com.example.ui.components.obsidianCard
-import com.example.ui.theme.Ember
-import com.example.ui.theme.EmberDeep
-import com.example.ui.theme.EmberSoft
-import com.example.ui.theme.GraphiteElevated
-import com.example.ui.theme.GraphiteInset
-import com.example.ui.theme.HairlineBorder
-import com.example.ui.theme.IvoryInk
-import com.example.ui.theme.ObsidianBg
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SmokedCard
-import com.example.ui.theme.StoneMuted
+import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AppBackground
+import com.example.ui.theme.CardSurface
+import com.example.ui.theme.CuisineTokens
+import com.example.ui.theme.OnAccent
+import com.example.ui.theme.SeparatorWarm
+import com.example.ui.theme.SheetSurface
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.rememberReduceMotion
 
+/**
+ * Calm Apple-style Skill Level picker on solid #1C1A19:
+ * - Clean borderless option cards with AnimatedCheckMark selection feedback
+ * - Warm amber accent (#F28C38 with #1C1A19 text)
+ * - Respects rememberReduceMotion()
+ */
 @Composable
 fun SkillLevelScreen(
     selectedLevel: String,
     onSelectLevel: (String) -> Unit,
     onContinue: () -> Unit
 ) {
+    val reduceMotion = rememberReduceMotion()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBg)
+            .background(AppBackground)
             .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 24.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Refined minimal progress indicator
+        // Minimal step progress indicator
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 40.dp),
+                .padding(horizontal = 44.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Box(Modifier.weight(1f).height(3.5.dp).clip(RoundedCornerShape(50)).background(Ember))
-            Box(Modifier.weight(1f).height(3.5.dp).clip(RoundedCornerShape(50)).background(Ember))
-            Box(Modifier.weight(1f).height(3.5.dp).clip(RoundedCornerShape(50)).background(HairlineBorder))
+            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(50)).background(AccentAmber))
+            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(50)).background(AccentAmber))
+            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(50)).background(SeparatorWarm))
         }
 
-        Spacer(Modifier.height(42.dp))
+        Spacer(Modifier.height(40.dp))
 
         Text(
             text = "Your cooking\nexperience",
             style = MaterialTheme.typography.displayLarge.copy(
                 fontSize = 32.sp,
                 lineHeight = 38.sp,
-                letterSpacing = (-0.7).sp,
-                fontWeight = FontWeight.SemiBold
+                letterSpacing = (-0.6).sp,
+                fontWeight = FontWeight.Bold
             ),
-            color = PureWhite,
+            color = TextPrimary,
             textAlign = TextAlign.Center
         )
+
         Spacer(Modifier.height(10.dp))
+
         Text(
-            text = "We'll calibrate recipes and Chef AI guidance to match your kitchen rhythm.",
-            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-            color = StoneMuted,
+            text = "We'll tailor recipes and Chef AI tips to match your comfort in the kitchen.",
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 16.sp,
+                lineHeight = 23.sp
+            ),
+            color = TextSecondary,
             textAlign = TextAlign.Center
         )
 
@@ -120,43 +124,32 @@ fun SkillLevelScreen(
             itemsIndexed(CuisineCatalogMeta.skillLevels, key = { _, item -> item.id }) { index, option ->
                 val isSelected = option.id == selectedLevel
                 val cardBg by animateColorAsState(
-                    targetValue = if (isSelected) GraphiteElevated else SmokedCard,
+                    targetValue = if (isSelected) SheetSurface else CardSurface,
+                    animationSpec = tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs),
                     label = "skill_bg_${option.id}"
                 )
                 val iconBg by animateColorAsState(
-                    targetValue = if (isSelected) Ember else GraphiteInset,
+                    targetValue = if (isSelected) AccentAmber else SheetSurface,
+                    animationSpec = tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs),
                     label = "skill_icon_bg_${option.id}"
                 )
-                val iconTint by animateColorAsState(
-                    targetValue = if (isSelected) PureWhite else IvoryInk,
-                    label = "skill_icon_tint_${option.id}"
-                )
+                val iconTint = if (isSelected) OnAccent else TextPrimary
                 val icon = when (option.id) {
-                    "Beginner" -> Icons.Rounded.Restaurant
-                    "Home Cook" -> Icons.Rounded.Home
-                    "Advanced" -> Icons.Rounded.LocalFireDepartment
-                    else -> Icons.Rounded.WorkspacePremium
+                    "Beginner" -> Icons.Outlined.Restaurant
+                    "Home Cook" -> Icons.Outlined.Home
+                    "Advanced" -> Icons.Outlined.LocalFireDepartment
+                    else -> Icons.Outlined.WorkspacePremium
                 }
 
-                StaggeredEntrance(index = index) {
+                StaggeredEntrance(
+                    index = index,
+                    onceKey = "skill_${option.id}"
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .obsidianCard(
-                                cornerRadius = 22.dp,
-                                fillColor = cardBg,
-                                borderColor = if (isSelected) Ember else HairlineBorder,
-                                borderWidth = if (isSelected) 1.dp else 0.75.dp
-                            )
-                            .then(
-                                if (isSelected) {
-                                    Modifier.border(
-                                        1.dp,
-                                        Ember.copy(alpha = 0.65f),
-                                        RoundedCornerShape(22.dp)
-                                    )
-                                } else Modifier
-                            )
+                            .clip(RoundedCornerShape(CuisineTokens.RadiusCard))
+                            .background(cardBg)
                             .bouncyClickable(pressedScale = 0.97f) { onSelectLevel(option.id) }
                             .padding(16.dp)
                             .testTag("skill_option_${option.id.lowercase().replace(" ", "_")}"),
@@ -184,26 +177,22 @@ fun SkillLevelScreen(
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold
                                 ),
-                                color = PureWhite
+                                color = TextPrimary
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = option.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = StoneMuted
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                color = TextSecondary
                             )
                         }
-                        AnimatedVisibility(
-                            visible = isSelected,
-                            enter = fadeIn() + scaleIn(animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy))
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = "Selected",
-                                tint = Ember,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
+                        Spacer(Modifier.width(12.dp))
+                        AnimatedCheckMark(
+                            checked = isSelected,
+                            checkedColor = AccentAmber,
+                            checkTint = OnAccent,
+                            uncheckedBorderColor = SeparatorWarm
+                        )
                     }
                 }
             }
@@ -215,8 +204,8 @@ fun SkillLevelScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Brush.horizontalGradient(listOf(Ember, EmberDeep)))
+                .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                .background(AccentAmber)
                 .bouncyClickable(pressedScale = 0.97f, onClick = onContinue)
                 .testTag("skill_continue_button"),
             contentAlignment = Alignment.Center
@@ -227,14 +216,16 @@ fun SkillLevelScreen(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold
                 ),
-                color = PureWhite
+                color = OnAccent
             )
         }
+
         Spacer(Modifier.height(10.dp))
+
         Text(
-            text = "Personalized offline recipes & Chef AI matching.",
-            style = MaterialTheme.typography.labelSmall,
-            color = StoneMuted,
+            text = "You can change this anytime in Settings.",
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            color = TextSecondary,
             textAlign = TextAlign.Center
         )
     }

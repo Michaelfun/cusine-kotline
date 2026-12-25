@@ -1,11 +1,11 @@
 package com.example.ui.screens.aichef
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -36,10 +38,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.rounded.ArrowOutward
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,39 +56,45 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.ChatMessage
 import com.example.data.model.CuisineCatalogMeta
 import com.example.data.model.resolveRecipeImage
-import com.example.ui.components.AnimatedOnlineDot
+import com.example.ui.components.LocalSharedPhotoCoordinator
 import com.example.ui.components.TypingIndicatorDots
 import com.example.ui.components.bouncyClickable
-import com.example.ui.components.obsidianCard
-import com.example.ui.components.obsidianInput
+import com.example.ui.components.sharedRecipePhoto
 import com.example.ui.state.AiChefUiState
-import com.example.ui.theme.Ember
-import com.example.ui.theme.EmberDeep
-import com.example.ui.theme.EmberGlow
-import com.example.ui.theme.EmberSoft
-import com.example.ui.theme.ErrorCrimson
-import com.example.ui.theme.GraphiteElevated
-import com.example.ui.theme.HairlineBorder
-import com.example.ui.theme.IvoryInk
-import com.example.ui.theme.MintLive
-import com.example.ui.theme.ObsidianBg
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SmokedCard
-import com.example.ui.theme.StoneMuted
+import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AppBackground
+import com.example.ui.theme.CardSurface
+import com.example.ui.theme.CuisineTokens
+import com.example.ui.theme.OnAccent
+import com.example.ui.theme.SeparatorWarm
+import com.example.ui.theme.SheetSurface
+import com.example.ui.theme.SystemDanger
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.rememberReduceMotion
 
+/**
+ * Calm Apple-style AI Chef screen on solid #1C1A19:
+ * - Clean header with soft back/reset buttons (>= 48dp targets)
+ * - Warm matte bubbles (#292624 assistant, #F28C38 user with #1C1A19 text)
+ * - Shared-element photo expansion on suggested recipe cards
+ * - Input bar clears the curved bottom navigation bar & raised ball cleanly when keyboard is closed,
+ *   and hugs the keyboard tightly when typing
+ * - Respects rememberReduceMotion()
+ */
 @Composable
 fun AiChefScreen(
     uiState: AiChefUiState,
@@ -99,10 +107,17 @@ fun AiChefScreen(
 ) {
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
+    val reduceMotion = rememberReduceMotion()
+    val density = LocalDensity.current
+    val isImeOpen = WindowInsets.ime.getBottom(density) > 0
 
     LaunchedEffect(uiState.messages.size, uiState.messages.lastOrNull()?.text?.length) {
         if (uiState.messages.isNotEmpty()) {
-            listState.animateScrollToItem(uiState.messages.lastIndex)
+            if (reduceMotion) {
+                listState.scrollToItem(uiState.messages.lastIndex)
+            } else {
+                listState.animateScrollToItem(uiState.messages.lastIndex)
+            }
         }
     }
 
@@ -117,17 +132,24 @@ fun AiChefScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBg)
+            .background(AppBackground)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .imePadding()
-            .padding(bottom = 92.dp) // Reserve space for Floating Pill Dock
+            .then(
+                if (isImeOpen) {
+                    Modifier.imePadding()
+                } else {
+                    Modifier
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(bottom = 104.dp) // Clear curved bottom notch bar + raised ball
+                }
+            )
     ) {
-        // Concierge Header
+        // Calm Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(ObsidianBg)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .background(AppBackground)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
@@ -136,100 +158,115 @@ fun AiChefScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .obsidianCard(cornerRadius = 21.dp, fillColor = SmokedCard),
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(CardSurface),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Go back",
-                        tint = IvoryInk,
+                        tint = TextPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
             }
+
             Spacer(Modifier.width(8.dp))
-            Box(modifier = Modifier.size(48.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Ember, EmberDeep)))
-                        .border(1.dp, PureWhite.copy(alpha = 0.2f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = PureWhite,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                AnimatedOnlineDot(
-                    modifier = Modifier.align(Alignment.BottomEnd)
+
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(AccentAmber),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = OnAccent,
+                    modifier = Modifier.size(20.dp)
                 )
             }
+
             Spacer(Modifier.width(12.dp))
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Chef AI",
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                    color = PureWhite
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = TextPrimary
                 )
                 Text(
-                    text = if (uiState.isGenerating) "Crafting reply..." else "Online · Culinary Intelligence",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (uiState.isGenerating) Ember else MintLive
+                    text = if (uiState.isGenerating) "Thinking..." else "Cooking companion",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = if (uiState.isGenerating) AccentAmber else TextSecondary
                 )
             }
+
             IconButton(
                 onClick = onClearChat,
                 modifier = Modifier.testTag("ai_chef_clear_button")
             ) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .obsidianCard(cornerRadius = 21.dp, fillColor = SmokedCard),
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(CardSurface),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Refresh,
+                        imageVector = Icons.Outlined.Refresh,
                         contentDescription = "Reset chat",
-                        tint = StoneMuted,
-                        modifier = Modifier.size(19.dp)
+                        tint = TextSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
         }
-        HorizontalDivider(color = HairlineBorder)
 
-        // Active recipe context chip
+        HorizontalDivider(thickness = 0.5.dp, color = SeparatorWarm)
+
+        // Active recipe context strip
         AnimatedVisibility(
             visible = !uiState.activeRecipeContext.isNullOrBlank(),
-            enter = fadeIn(),
-            exit = fadeOut()
+            enter = fadeIn(tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs)),
+            exit = fadeOut(tween(if (reduceMotion) 0 else 140))
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(EmberSoft)
-                    .padding(start = 18.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    .background(SheetSurface)
+                    .padding(start = CuisineTokens.ScreenMargin, end = 6.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Ember, modifier = Modifier.size(14.dp))
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = AccentAmber,
+                    modifier = Modifier.size(16.dp)
+                )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Discussing: ${uiState.activeRecipeContext.orEmpty()}",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = IvoryInk,
+                    text = "Discussing ${uiState.activeRecipeContext.orEmpty()}",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onClearContext) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Clear recipe context",
-                        tint = IvoryInk,
-                        modifier = Modifier.size(16.dp)
+                        tint = TextSecondary,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -239,7 +276,7 @@ fun AiChefScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(horizontal = CuisineTokens.ScreenMargin, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(uiState.messages, key = { it.id }) { msg ->
@@ -251,34 +288,38 @@ fun AiChefScreen(
             }
         }
 
-        // Quick Replies + Sleek Input Dock
+        // Quick Replies & Input Dock
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(ObsidianBg)
+                .background(AppBackground)
         ) {
-            HorizontalDivider(color = HairlineBorder)
+            HorizontalDivider(thickness = 0.5.dp, color = SeparatorWarm)
             Spacer(Modifier.height(10.dp))
 
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(horizontal = CuisineTokens.ScreenMargin),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(CuisineCatalogMeta.quickAiReplies) { reply ->
                     Box(
                         modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .obsidianCard(cornerRadius = 50.dp, fillColor = SmokedCard)
-                            .bouncyClickable(enabled = !uiState.isGenerating, pressedScale = 0.94f) {
+                            .heightIn(min = CuisineTokens.TouchTargetMin)
+                            .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                            .background(CardSurface)
+                            .bouncyClickable(enabled = !uiState.isGenerating, pressedScale = 0.95f) {
                                 onSendMessage(reply)
                             }
-                            .padding(horizontal = 15.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = reply,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = IvoryInk
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = TextPrimary
                         )
                     }
                 }
@@ -289,7 +330,7 @@ fun AiChefScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = CuisineTokens.ScreenMargin, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -297,24 +338,31 @@ fun AiChefScreen(
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp)
-                        .obsidianInput(cornerRadius = 50.dp, fillColor = SmokedCard)
+                        .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                        .background(SheetSurface)
                         .padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
                         if (inputText.isEmpty()) {
                             Text(
-                                text = "Ask for substitutions, pairings...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = StoneMuted
+                                text = "Ask about a dish or ingredient...",
+                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                                color = TextSecondary
                             )
                         }
                         BasicTextField(
                             value = inputText,
                             onValueChange = { inputText = it },
                             singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = PureWhite),
-                            cursorBrush = SolidColor(Ember),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 15.sp,
+                                color = TextPrimary
+                            ),
+                            cursorBrush = SolidColor(AccentAmber),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(onSend = { submit() }),
                             modifier = Modifier
@@ -324,29 +372,13 @@ fun AiChefScreen(
                     }
                 }
 
+                val canSend = !uiState.isGenerating && inputText.isNotBlank()
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .shadow(
-                            elevation = if (!uiState.isGenerating && inputText.isNotBlank()) 10.dp else 0.dp,
-                            shape = CircleShape,
-                            ambientColor = EmberGlow,
-                            spotColor = EmberGlow
-                        )
                         .clip(CircleShape)
-                        .background(
-                            if (!uiState.isGenerating && inputText.isNotBlank()) {
-                                Brush.linearGradient(listOf(Ember, EmberDeep))
-                            } else {
-                                Brush.linearGradient(listOf(GraphiteElevated, GraphiteElevated))
-                            }
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (!uiState.isGenerating && inputText.isNotBlank()) Ember else HairlineBorder,
-                            shape = CircleShape
-                        )
-                        .bouncyClickable(enabled = !uiState.isGenerating && inputText.isNotBlank(), pressedScale = 0.9f) {
+                        .background(if (canSend) AccentAmber else SheetSurface)
+                        .bouncyClickable(enabled = canSend, pressedScale = 0.92f) {
                             submit()
                         }
                         .testTag("ai_chef_send_button"),
@@ -355,7 +387,7 @@ fun AiChefScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Send,
                         contentDescription = "Send message",
-                        tint = if (!uiState.isGenerating && inputText.isNotBlank()) PureWhite else StoneMuted,
+                        tint = if (canSend) OnAccent else TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -371,6 +403,8 @@ private fun ChatBubbleRow(
     onOpenRecipe: (String) -> Unit,
     onRetry: () -> Unit
 ) {
+    val coordinator = LocalSharedPhotoCoordinator.current
+
     if (message.isFromUser) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -379,14 +413,25 @@ private fun ChatBubbleRow(
             Box(
                 modifier = Modifier
                     .widthIn(max = 280.dp)
-                    .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 6.dp))
-                    .background(Brush.linearGradient(listOf(Ember, EmberDeep)))
+                    .clip(
+                        RoundedCornerShape(
+                            topStart = 20.dp,
+                            topEnd = 20.dp,
+                            bottomStart = 20.dp,
+                            bottomEnd = 6.dp
+                        )
+                    )
+                    .background(AccentAmber)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Text(
                     text = message.text,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = PureWhite
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = OnAccent
                 )
             }
         }
@@ -394,25 +439,36 @@ private fun ChatBubbleRow(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
-                    .background(EmberSoft)
-                    .border(1.dp, Ember.copy(alpha = 0.4f), CircleShape),
+                    .background(SheetSurface),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Ember, modifier = Modifier.size(16.dp))
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = AccentAmber,
+                    modifier = Modifier.size(16.dp)
+                )
             }
+
             Column(
                 modifier = Modifier
                     .widthIn(max = 290.dp)
-                    .obsidianCard(
-                        cornerRadius = 22.dp,
-                        fillColor = if (message.isError) ErrorCrimson.copy(alpha = 0.1f) else SmokedCard,
-                        borderColor = if (message.isError) ErrorCrimson.copy(alpha = 0.45f) else HairlineBorder
+                    .clip(
+                        RoundedCornerShape(
+                            topStart = 20.dp,
+                            topEnd = 20.dp,
+                            bottomStart = 6.dp,
+                            bottomEnd = 20.dp
+                        )
+                    )
+                    .background(
+                        if (message.isError) SystemDanger.copy(alpha = 0.14f) else CardSurface
                     )
                     .padding(14.dp)
             ) {
@@ -422,18 +478,21 @@ private fun ChatBubbleRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.padding(vertical = 4.dp)
                     ) {
-                        TypingIndicatorDots()
+                        TypingIndicatorDots(color = AccentAmber)
                         Text(
                             text = "Thinking...",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = StoneMuted
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            color = TextSecondary
                         )
                     }
                 } else {
                     Text(
                         text = message.text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (message.isError) ErrorCrimson else IvoryInk
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp
+                        ),
+                        color = if (message.isError) SystemDanger else TextPrimary
                     )
                 }
 
@@ -441,15 +500,21 @@ private fun ChatBubbleRow(
                     Spacer(Modifier.height(10.dp))
                     Box(
                         modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(ErrorCrimson)
-                            .bouncyClickable(onClick = onRetry)
-                            .padding(horizontal = 18.dp, vertical = 10.dp)
+                            .heightIn(min = CuisineTokens.TouchTargetMin)
+                            .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                            .background(AccentAmber)
+                            .bouncyClickable(pressedScale = 0.95f, onClick = onRetry)
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
                             .testTag("ai_chef_retry_button"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Retry", style = MaterialTheme.typography.labelMedium, color = PureWhite)
+                        Text(
+                            text = "Retry",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = OnAccent
+                        )
                     }
                 }
 
@@ -460,48 +525,59 @@ private fun ChatBubbleRow(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .obsidianCard(cornerRadius = 18.dp, fillColor = GraphiteElevated)
-                            .bouncyClickable(pressedScale = 0.96f) { onOpenRecipe(recId) }
-                            .padding(8.dp),
+                            .clip(RoundedCornerShape(CuisineTokens.RadiusInner))
+                            .background(SheetSurface)
+                            .bouncyClickable(pressedScale = 0.97f) {
+                                coordinator.markSource(recId, "chat_${message.id}")
+                                onOpenRecipe(recId)
+                            }
+                            .padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Image(
-                            painter = painterResource(id = resolveRecipeImage(message.suggestedRecipeImageKey ?: "wali_kuku")),
-                            contentDescription = recTitle,
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
-                                .size(54.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                        )
-                        Spacer(Modifier.width(10.dp))
+                                .size(52.dp)
+                                .sharedRecipePhoto(recId, "chat_${message.id}")
+                                .clip(CircleShape)
+                        ) {
+                            Image(
+                                painter = painterResource(
+                                    id = resolveRecipeImage(message.suggestedRecipeImageKey ?: "wali_kuku")
+                                ),
+                                contentDescription = recTitle,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = recTitle,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = PureWhite,
-                                maxLines = 1
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            Text(
-                                text = message.suggestedRecipeMeta.orEmpty(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = StoneMuted,
-                                maxLines = 1
-                            )
+                            if (!message.suggestedRecipeMeta.isNullOrBlank()) {
+                                Text(
+                                    text = message.suggestedRecipeMeta,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                    color = TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(PureWhite),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowOutward,
-                                contentDescription = "Open recipe",
-                                tint = ObsidianBg,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.ArrowOutward,
+                            contentDescription = "Open recipe",
+                            tint = AccentAmber,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }

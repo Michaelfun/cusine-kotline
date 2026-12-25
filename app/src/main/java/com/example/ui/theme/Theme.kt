@@ -1,36 +1,36 @@
 package com.example.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
-private val SoftLightColorScheme = lightColorScheme(
-    primary = AccentTerracotta,
+private val WarmDarkColorScheme = darkColorScheme(
+    primary = AccentAmber,
     onPrimary = OnAccent,
-    primaryContainer = AccentTerracottaSoft,
-    onPrimaryContainer = AccentTerracottaDeep,
-    secondary = InkSecondary,
-    onSecondary = OnAccent,
-    secondaryContainer = SurfaceMuted,
-    onSecondaryContainer = InkPrimary,
+    primaryContainer = AccentAmberSoft,
+    onPrimaryContainer = AccentAmber,
+    secondary = TextSecondary,
+    onSecondary = AppBackground,
+    secondaryContainer = SheetSurface,
+    onSecondaryContainer = TextPrimary,
     tertiary = SystemSuccess,
-    onTertiary = OnAccent,
-    background = WarmCanvas,
-    onBackground = InkPrimary,
-    surface = SurfaceCard,
-    onSurface = InkPrimary,
-    surfaceVariant = SurfaceMuted,
-    onSurfaceVariant = InkSecondary,
-    outline = SeparatorHairline,
-    outlineVariant = SeparatorHairline,
+    onTertiary = AppBackground,
+    background = AppBackground,
+    onBackground = TextPrimary,
+    surface = CardSurface,
+    onSurface = TextPrimary,
+    surfaceVariant = SheetSurface,
+    onSurfaceVariant = TextSecondary,
+    outline = SeparatorWarm,
+    outlineVariant = SeparatorWarm,
     error = SystemDanger,
-    onError = OnAccent
+    onError = AppBackground
 )
 
 @Composable
 fun CuisineTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = SoftLightColorScheme,
+        colorScheme = WarmDarkColorScheme,
         typography = CuisineTypography,
         shapes = CuisineShapes,
         content = content

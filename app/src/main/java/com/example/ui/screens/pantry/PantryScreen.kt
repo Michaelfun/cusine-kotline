@@ -2,14 +2,12 @@ package com.example.ui.screens.pantry
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -38,16 +37,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,35 +54,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.CuisineCatalogMeta
 import com.example.data.model.Recipe
-import com.example.ui.components.CompactRecipeListRow
+import com.example.ui.components.CuisineModalSheet
+import com.example.ui.components.MenuListRow
 import com.example.ui.components.ModernIcons
+import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.bouncyClickable
-import com.example.ui.components.obsidianCard
-import com.example.ui.components.obsidianInput
-import com.example.ui.theme.Ember
-import com.example.ui.theme.EmberDeep
-import com.example.ui.theme.EmberGlow
-import com.example.ui.theme.EmberSoft
-import com.example.ui.theme.GraphiteInset
-import com.example.ui.theme.HairlineBorder
-import com.example.ui.theme.IvoryInk
-import com.example.ui.theme.ObsidianBg
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SmokedCard
-import com.example.ui.theme.StoneMuted
+import com.example.ui.components.softCard
+import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AppBackground
+import com.example.ui.theme.CardSurface
+import com.example.ui.theme.CuisineTokens
+import com.example.ui.theme.OnAccent
+import com.example.ui.theme.SheetSurface
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.rememberReduceMotion
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+/**
+ * Calm Apple-style Pantry screen on solid #1C1A19:
+ * - Clean header with soft back control and Clear action
+ * - Inset ingredient entry field on #35312E
+ * - Active ingredient chips in amber accent (#F28C38 with #1C1A19 content)
+ * - Minimal Quick Add category pills & clean 3-column ingredient tiles
+ * - Primary CTA elevated cleanly above the curved notch bottom bar
+ * - Slide-up matched recipes sheet using MenuListRow & CuisineModalSheet
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PantryScreen(
     ingredients: List<String>,
@@ -101,6 +105,7 @@ fun PantryScreen(
     var inputText by remember { mutableStateOf("") }
     var activeCat by remember { mutableStateOf("all") }
     var showResultsSheet by remember { mutableStateOf(false) }
+    val reduceMotion = rememberReduceMotion()
 
     val filteredSuggestions = remember(activeCat) {
         if (activeCat == "all") CuisineCatalogMeta.pantrySuggestions
@@ -117,20 +122,21 @@ fun PantryScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBg)
+            .background(AppBackground)
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header
+            // Calm Header & Entry Input
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(ObsidianBg)
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
+                    .background(AppBackground)
+                    .padding(horizontal = CuisineTokens.ScreenMargin, vertical = 10.dp)
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     IconButton(
                         onClick = onBack,
@@ -138,36 +144,41 @@ fun PantryScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
-                                .obsidianCard(cornerRadius = 21.dp, fillColor = SmokedCard),
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(CardSurface),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = "Go back",
-                                tint = IvoryInk,
+                                tint = TextPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                     }
+
                     Text(
-                        text = "Pantry Search",
-                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 22.sp),
-                        color = PureWhite,
+                        text = "Pantry",
+                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 30.sp),
+                        color = TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
+
                     if (ingredients.isNotEmpty()) {
                         Box(
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .bouncyClickable(onClick = onClearAll)
+                                .heightIn(min = CuisineTokens.TouchTargetMin)
+                                .bouncyClickable(pressedScale = 0.94f, onClick = onClearAll)
                                 .padding(horizontal = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "Clear",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Ember
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = AccentAmber
                             )
                         }
                     }
@@ -178,32 +189,39 @@ fun PantryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
-                        .obsidianInput(cornerRadius = 50.dp, fillColor = SmokedCard)
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(CuisineTokens.RadiusInner))
+                        .background(SheetSurface)
                         .padding(start = 16.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Search,
+                        imageVector = Icons.Outlined.Search,
                         contentDescription = null,
-                        tint = StoneMuted,
+                        tint = TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
-                    Spacer(Modifier.width(10.dp))
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    Spacer(Modifier.width(12.dp))
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
                         if (inputText.isEmpty()) {
                             Text(
                                 text = "Add an ingredient...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = StoneMuted
+                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                                color = TextSecondary
                             )
                         }
                         BasicTextField(
                             value = inputText,
                             onValueChange = { inputText = it },
                             singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = PureWhite),
-                            cursorBrush = SolidColor(Ember),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 16.sp,
+                                color = TextPrimary
+                            ),
+                            cursorBrush = SolidColor(AccentAmber),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { submitInput() }),
                             modifier = Modifier
@@ -219,18 +237,13 @@ fun PantryScreen(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(if (inputText.isNotBlank()) Ember else GraphiteInset)
-                                .border(
-                                    1.dp,
-                                    if (inputText.isNotBlank()) Ember else HairlineBorder,
-                                    CircleShape
-                                ),
+                                .background(if (inputText.isNotBlank()) AccentAmber else CardSurface),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = "Add ingredient",
-                                tint = if (inputText.isNotBlank()) PureWhite else Ember,
+                                tint = if (inputText.isNotBlank()) OnAccent else TextSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -240,12 +253,12 @@ fun PantryScreen(
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 190.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                contentPadding = PaddingValues(top = 12.dp, bottom = 216.dp),
+                verticalArrangement = Arrangement.spacedBy(CuisineTokens.SectionGap)
             ) {
-                // Active ingredients chips
+                // Active ingredients section
                 item {
-                    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = CuisineTokens.ScreenMargin)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -255,46 +268,46 @@ fun PantryScreen(
                                 text = if (ingredients.isNotEmpty()) {
                                     "In your pantry (${ingredients.size})"
                                 } else {
-                                    "Build your pantry"
+                                    "Your Pantry"
                                 },
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                color = StoneMuted
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = TextPrimary
                             )
                             AnimatedVisibility(
                                 visible = ingredients.isNotEmpty(),
-                                enter = fadeIn() + scaleIn(),
-                                exit = fadeOut() + scaleOut()
+                                enter = if (reduceMotion) fadeIn(tween(140)) else fadeIn(tween(180)) + scaleIn(initialScale = 0.9f),
+                                exit = if (reduceMotion) fadeOut(tween(120)) else fadeOut(tween(140)) + scaleOut(targetScale = 0.9f)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(EmberSoft)
-                                        .border(1.dp, Ember.copy(alpha = 0.4f), RoundedCornerShape(50))
-                                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = "${matchedRecipes.size} match${if (matchedRecipes.size == 1) "" else "es"}",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = Ember
-                                    )
-                                }
+                                Text(
+                                    text = "${matchedRecipes.size} match${if (matchedRecipes.size == 1) "" else "es"}",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                    color = AccentAmber
+                                )
                             }
                         }
 
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
 
                         if (ingredients.isEmpty()) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .obsidianCard(cornerRadius = 20.dp, fillColor = SmokedCard)
-                                    .padding(18.dp),
+                                    .softCard(
+                                        cornerRadius = CuisineTokens.RadiusCard,
+                                        fillColor = CardSurface,
+                                        elevation = CuisineTokens.ShadowCard
+                                    )
+                                    .padding(horizontal = 20.dp, vertical = 20.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Tap any ingredient below to match recipes offline.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = StoneMuted
+                                    text = "Tap any ingredient below to match recipes.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         } else {
@@ -305,34 +318,29 @@ fun PantryScreen(
                                 ingredients.forEach { ing ->
                                     Row(
                                         modifier = Modifier
-                                            .heightIn(min = 48.dp)
-                                            .clip(RoundedCornerShape(50))
-                                            .background(Ember)
-                                            .bouncyClickable(pressedScale = 0.92f) { onRemoveIngredient(ing) }
-                                            .padding(start = 15.dp, end = 10.dp, top = 8.dp, bottom = 8.dp)
+                                            .heightIn(min = CuisineTokens.TouchTargetMin)
+                                            .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                            .background(AccentAmber)
+                                            .bouncyClickable(pressedScale = 0.94f) { onRemoveIngredient(ing) }
+                                            .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
                                             .testTag("pantry_chip_${ing.lowercase()}"),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(
                                             text = ing,
-                                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                            color = PureWhite
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            color = OnAccent
                                         )
-                                        Box(
-                                            modifier = Modifier
-                                                .size(20.dp)
-                                                .clip(CircleShape)
-                                                .background(PureWhite.copy(alpha = 0.24f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Close,
-                                                contentDescription = "Remove $ing",
-                                                tint = PureWhite,
-                                                modifier = Modifier.size(13.dp)
-                                            )
-                                        }
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = "Remove $ing",
+                                            tint = OnAccent.copy(alpha = 0.85f),
+                                            modifier = Modifier.size(16.dp)
+                                        )
                                     }
                                 }
                             }
@@ -340,48 +348,51 @@ fun PantryScreen(
                     }
                 }
 
-                // Quick Add Header & Category Pills with Vector Icons
+                // Quick Add category pills
                 item {
                     Column {
                         Text(
                             text = "Quick Add",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                            color = PureWhite,
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = TextPrimary,
+                            modifier = Modifier.padding(horizontal = CuisineTokens.ScreenMargin)
                         )
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            contentPadding = PaddingValues(horizontal = CuisineTokens.ScreenMargin),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(CuisineCatalogMeta.pantryCategories, key = { it.first }) { (id, label) ->
                                 val active = activeCat == id
                                 val bg by animateColorAsState(
-                                    targetValue = if (active) Ember else SmokedCard,
-                                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                    label = "pantry_cat_$id"
+                                    targetValue = if (active) AccentAmber else CardSurface,
+                                    animationSpec = if (reduceMotion) tween(0) else CuisineTokens.softSpring(),
+                                    label = "pantry_cat_bg_$id"
                                 )
-                                Row(
+                                val fg by animateColorAsState(
+                                    targetValue = if (active) OnAccent else TextPrimary,
+                                    animationSpec = tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs),
+                                    label = "pantry_cat_fg_$id"
+                                )
+                                Box(
                                     modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .clip(RoundedCornerShape(50))
+                                        .heightIn(min = CuisineTokens.TouchTargetMin)
+                                        .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                                         .background(bg)
-                                        .border(1.dp, if (active) Ember else HairlineBorder, RoundedCornerShape(50))
-                                        .bouncyClickable(pressedScale = 0.94f) { activeCat = id }
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        .bouncyClickable(pressedScale = 0.95f) { activeCat = id }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = ModernIcons.forPantryCategory(id),
-                                        contentDescription = null,
-                                        tint = if (active) PureWhite else StoneMuted,
-                                        modifier = Modifier.size(15.dp)
-                                    )
                                     Text(
                                         text = label,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = if (active) PureWhite else IvoryInk.copy(alpha = 0.85f)
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = 14.sp,
+                                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
+                                        ),
+                                        color = fg
                                     )
                                 }
                             }
@@ -389,58 +400,65 @@ fun PantryScreen(
                     }
                 }
 
-                // 3-Column Dark Glass Quick Add Grid with Vector Icons
+                // Calm 3-column Quick Add Grid
                 item {
                     val rows = filteredSuggestions.chunked(3)
                     Column(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(horizontal = CuisineTokens.ScreenMargin),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        rows.forEach { triple ->
+                        rows.forEachIndexed { rowIdx, triple ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                triple.forEach { sug ->
+                                triple.forEachIndexed { colIdx, sug ->
                                     val isAdded = ingredients.any { it.equals(sug.label, ignoreCase = true) }
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .obsidianCard(
-                                                cornerRadius = 18.dp,
-                                                fillColor = if (isAdded) EmberSoft else SmokedCard,
-                                                borderColor = if (isAdded) Ember else HairlineBorder
-                                            )
-                                            .bouncyClickable(pressedScale = 0.94f) {
-                                                if (isAdded) onRemoveIngredient(sug.label)
-                                                else onAddIngredient(sug.label)
-                                            }
-                                            .padding(vertical = 14.dp, horizontal = 6.dp)
-                                            .testTag("pantry_sug_${sug.label.lowercase()}"),
-                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    val tileBg by animateColorAsState(
+                                        targetValue = if (isAdded) AccentAmber else CardSurface,
+                                        animationSpec = if (reduceMotion) tween(0) else CuisineTokens.softSpring(),
+                                        label = "sug_bg_${sug.label}"
+                                    )
+                                    val tileFg = if (isAdded) OnAccent else TextPrimary
+                                    StaggeredEntrance(
+                                        index = rowIdx * 3 + colIdx,
+                                        onceKey = "pantry_tile_${activeCat}_${sug.label}",
+                                        modifier = Modifier.weight(1f)
                                     ) {
-                                        Box(
+                                        Column(
                                             modifier = Modifier
-                                                .size(38.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(if (isAdded) Ember else GraphiteInset),
-                                            contentAlignment = Alignment.Center
+                                                .fillMaxWidth()
+                                                .heightIn(min = 92.dp)
+                                                .clip(RoundedCornerShape(CuisineTokens.RadiusInner))
+                                                .background(tileBg)
+                                                .bouncyClickable(pressedScale = 0.95f) {
+                                                    if (isAdded) onRemoveIngredient(sug.label)
+                                                    else onAddIngredient(sug.label)
+                                                }
+                                                .padding(vertical = 16.dp, horizontal = 8.dp)
+                                                .testTag("pantry_sug_${sug.label.lowercase()}"),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
                                         ) {
                                             Icon(
                                                 imageVector = ModernIcons.forIngredient(sug.label, sug.category),
                                                 contentDescription = null,
-                                                tint = if (isAdded) PureWhite else IvoryInk,
-                                                modifier = Modifier.size(20.dp)
+                                                tint = if (isAdded) OnAccent else TextSecondary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                            Spacer(Modifier.height(10.dp))
+                                            Text(
+                                                text = sug.label,
+                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                    fontSize = 13.sp,
+                                                    fontWeight = if (isAdded) FontWeight.SemiBold else FontWeight.Medium
+                                                ),
+                                                color = tileFg,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
-                                        Spacer(Modifier.height(8.dp))
-                                        Text(
-                                            text = sug.label,
-                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                            color = if (isAdded) PureWhite else IvoryInk.copy(alpha = 0.88f),
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 1
-                                        )
                                     }
                                 }
                                 repeat(3 - triple.size) {
@@ -453,38 +471,22 @@ fun PantryScreen(
             }
         }
 
-        // Luminous Floating CTA above Floating Dock
+        // Primary Floating CTA positioned cleanly above the curved notch bar & raised ball
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 104.dp)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = CuisineTokens.ScreenMargin)
+                .padding(bottom = 112.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
-                    .shadow(
-                        elevation = if (ingredients.isNotEmpty()) 14.dp else 0.dp,
-                        shape = RoundedCornerShape(50),
-                        ambientColor = EmberGlow,
-                        spotColor = EmberGlow
-                    )
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        if (ingredients.isNotEmpty()) {
-                            Brush.horizontalGradient(listOf(Ember, EmberDeep))
-                        } else {
-                            Brush.horizontalGradient(listOf(SmokedCard, SmokedCard))
-                        }
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = if (ingredients.isNotEmpty()) Ember else HairlineBorder,
-                        shape = RoundedCornerShape(50)
-                    )
-                    .bouncyClickable(enabled = ingredients.isNotEmpty(), pressedScale = 0.96f) {
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                    .background(if (ingredients.isNotEmpty()) AccentAmber else SheetSurface)
+                    .bouncyClickable(enabled = ingredients.isNotEmpty(), pressedScale = 0.97f) {
                         showResultsSheet = true
                     }
                     .testTag("pantry_cook_button"),
@@ -492,134 +494,156 @@ fun PantryScreen(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Restaurant,
+                    imageVector = Icons.Outlined.Restaurant,
                     contentDescription = null,
-                    tint = if (ingredients.isNotEmpty()) PureWhite else StoneMuted,
+                    tint = if (ingredients.isNotEmpty()) OnAccent else TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = if (matchedRecipes.isNotEmpty()) "Cook What I Have (${matchedRecipes.size})" else "Cook What I Have",
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-                    color = if (ingredients.isNotEmpty()) PureWhite else StoneMuted
+                    text = if (matchedRecipes.isNotEmpty()) {
+                        "Cook What I Have (${matchedRecipes.size})"
+                    } else {
+                        "Cook What I Have"
+                    },
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = if (ingredients.isNotEmpty()) OnAccent else TextSecondary
                 )
             }
         }
     }
 
+    // Slide-up Matched Recipes Sheet
     if (showResultsSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showResultsSheet = false },
-            containerColor = ObsidianBg,
-            contentColor = IvoryInk,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        CuisineModalSheet(
+            visible = true,
+            onDismiss = { showResultsSheet = false }
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.Start
             ) {
                 Text(
                     text = "Matched Recipes",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = PureWhite
+                    color = TextPrimary
                 )
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Ranked by ingredient match, cuisine & diet.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = StoneMuted
+                    text = "Best matches from what you have.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
 
                 LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 32.dp)
+                    contentPadding = PaddingValues(bottom = 8.dp)
                 ) {
                     if (matchedRecipes.isEmpty()) {
                         item {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .obsidianCard(cornerRadius = 24.dp, fillColor = SmokedCard)
+                                    .clip(RoundedCornerShape(CuisineTokens.RadiusCard))
+                                    .background(CardSurface)
                                     .padding(24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(56.dp)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(EmberSoft),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = Ember,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Outlined.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = AccentAmber,
+                                    modifier = Modifier.size(28.dp)
+                                )
                                 Spacer(Modifier.height(12.dp))
                                 Text(
-                                    text = "No offline match yet",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = PureWhite
+                                    text = "No match yet",
+                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
+                                    color = TextPrimary
                                 )
+                                Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = "Let Chef AI invent a dish with what you have.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = StoneMuted
+                                    text = "Ask Chef AI for an idea using your ingredients.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary,
+                                    textAlign = TextAlign.Center
                                 )
-                                Spacer(Modifier.height(14.dp))
+                                Spacer(Modifier.height(18.dp))
                                 Row(
                                     modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .clip(RoundedCornerShape(50))
-                                        .background(Ember)
-                                        .bouncyClickable {
+                                        .heightIn(min = CuisineTokens.TouchTargetMin)
+                                        .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                        .background(AccentAmber)
+                                        .bouncyClickable(pressedScale = 0.96f) {
                                             showResultsSheet = false
                                             onAskAiWithPantry(ingredients.joinToString(", "))
                                         }
-                                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                                        .padding(horizontal = 22.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = PureWhite, modifier = Modifier.size(16.dp))
-                                    Text("Generate Recipe Idea", style = MaterialTheme.typography.labelLarge, color = PureWhite)
+                                    Icon(
+                                        imageVector = Icons.Outlined.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = OnAccent,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Ask Chef AI",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        color = OnAccent
+                                    )
                                 }
                             }
                         }
                     } else {
                         items(matchedRecipes, key = { it.id }) { recipe ->
-                            CompactRecipeListRow(
+                            MenuListRow(
                                 recipe = recipe,
-                                showMatchBadge = true,
                                 onClick = {
                                     showResultsSheet = false
                                     onOpenRecipe(recipe.id)
-                                },
-                                onToggleSave = { onToggleSave(recipe.id) }
+                                }
                             )
                         }
                         item {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 54.dp)
-                                    .obsidianCard(cornerRadius = 20.dp, fillColor = SmokedCard, borderColor = Ember.copy(alpha = 0.45f))
-                                    .bouncyClickable {
+                                    .heightIn(min = 52.dp)
+                                    .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                    .background(CardSurface)
+                                    .bouncyClickable(pressedScale = 0.97f) {
                                         showResultsSheet = false
                                         onAskAiWithPantry(ingredients.joinToString(", "))
                                     }
-                                    .padding(16.dp),
+                                    .padding(horizontal = 20.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center
                             ) {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Ember, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    imageVector = Icons.Outlined.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = AccentAmber,
+                                    modifier = Modifier.size(18.dp)
+                                )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = "Ask Chef AI for a custom twist",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = Ember
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    color = AccentAmber
                                 )
                             }
                         }

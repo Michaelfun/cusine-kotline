@@ -64,19 +64,25 @@ fun ShowcaseRecipeCard(
     modifier: Modifier = Modifier,
     showMatchBadge: Boolean = false
 ) {
+    val coordinator = LocalSharedPhotoCoordinator.current
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(250.dp)
             .obsidianCard(cornerRadius = 28.dp, borderColor = Color.White.copy(alpha = 0.08f))
-            .bouncyClickable(pressedScale = 0.97f, onClick = onClick)
+            .bouncyClickable(pressedScale = 0.97f) {
+                coordinator.markSource(recipe.id, "showcase")
+                onClick()
+            }
             .testTag("recipe_card_${recipe.id}")
     ) {
         Image(
             painter = painterResource(id = resolveRecipeImage(recipe.imageKey)),
             contentDescription = recipe.title,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .sharedRecipePhoto(recipe.id, "showcase")
         )
         // Subtle editorial top/bottom vignette
         Box(
@@ -205,11 +211,15 @@ fun CompactRecipeListRow(
     modifier: Modifier = Modifier,
     showMatchBadge: Boolean = false
 ) {
+    val coordinator = LocalSharedPhotoCoordinator.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .obsidianCard(cornerRadius = 20.dp, fillColor = SmokedCard)
-            .bouncyClickable(pressedScale = 0.98f, onClick = onClick)
+            .bouncyClickable(pressedScale = 0.98f) {
+                coordinator.markSource(recipe.id, "row")
+                onClick()
+            }
             .padding(10.dp)
             .testTag("recipe_row_${recipe.id}"),
         verticalAlignment = Alignment.CenterVertically
@@ -217,6 +227,7 @@ fun CompactRecipeListRow(
         Box(
             modifier = Modifier
                 .size(72.dp)
+                .sharedRecipePhoto(recipe.id, "row")
                 .clip(RoundedCornerShape(14.dp))
         ) {
             Image(
@@ -285,10 +296,14 @@ fun GridRecipeCard(
     onToggleSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val coordinator = LocalSharedPhotoCoordinator.current
     Column(
         modifier = modifier
             .obsidianCard(cornerRadius = 22.dp, fillColor = SmokedCard)
-            .bouncyClickable(pressedScale = 0.96f, onClick = onClick)
+            .bouncyClickable(pressedScale = 0.96f) {
+                coordinator.markSource(recipe.id, "legacy_grid")
+                onClick()
+            }
             .padding(8.dp)
             .testTag("recipe_grid_card_${recipe.id}")
     ) {
@@ -296,6 +311,7 @@ fun GridRecipeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(122.dp)
+                .sharedRecipePhoto(recipe.id, "legacy_grid")
                 .clip(RoundedCornerShape(16.dp))
                 .background(GraphiteElevated)
         ) {
@@ -373,17 +389,22 @@ fun HorizontalRecipeCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val coordinator = LocalSharedPhotoCoordinator.current
     Column(
         modifier = modifier
             .width(172.dp)
             .obsidianCard(cornerRadius = 22.dp, fillColor = SmokedCard)
-            .bouncyClickable(pressedScale = 0.96f, onClick = onClick)
+            .bouncyClickable(pressedScale = 0.96f) {
+                coordinator.markSource(recipe.id, "hcard")
+                onClick()
+            }
             .testTag("recipe_h_card_${recipe.id}")
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(114.dp)
+                .sharedRecipePhoto(recipe.id, "hcard")
                 .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
         ) {
             Image(

@@ -2,14 +2,12 @@ package com.example.ui.screens.detail
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,16 +31,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,44 +56,47 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Recipe
 import com.example.data.model.resolveRecipeImage
+import com.example.ui.components.AnimatedCheckMark
+import com.example.ui.components.AnimatedCheckRow
 import com.example.ui.components.AnimatedHeartButton
 import com.example.ui.components.RadialProgressGauge
-import com.example.ui.components.StatPillDark
 import com.example.ui.components.bouncyClickable
-import com.example.ui.components.obsidianCard
-import com.example.ui.theme.Ember
-import com.example.ui.theme.EmberDeep
-import com.example.ui.theme.EmberGlow
-import com.example.ui.theme.EmberSoft
-import com.example.ui.theme.GlassHighlight
-import com.example.ui.theme.GoldAmber
-import com.example.ui.theme.GraphiteElevated
-import com.example.ui.theme.GraphiteInset
-import com.example.ui.theme.HairlineBorder
-import com.example.ui.theme.IvoryInk
-import com.example.ui.theme.MintLive
-import com.example.ui.theme.MintSoft
-import com.example.ui.theme.ObsidianBg
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SmokedCard
-import com.example.ui.theme.StoneMuted
+import com.example.ui.components.sharedRecipePhotoTarget
+import com.example.ui.components.softCard
+import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AppBackground
+import com.example.ui.theme.CardSurface
+import com.example.ui.theme.CuisineTokens
+import com.example.ui.theme.OnAccent
+import com.example.ui.theme.SheetSurface
+import com.example.ui.theme.SystemSuccess
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.delay
 import java.util.Locale
 
+/**
+ * Calm Apple-style Recipe Detail screen on solid #1C1A19:
+ * - Full-bleed parallax hero photo receiving shared-element transition
+ * - Clean summary card with dish name, description & quiet key metrics (no redundant badges/thumbnail)
+ * - Segmented control for Ingredients (animated check-off), Cook Mode (timer + checkable steps), Nutrition
+ * - Bottom CTAs on clean floor: Chef AI & Mark Cooked (#F28C38 with #1C1A19 content)
+ * - Respects rememberReduceMotion() everywhere
+ */
 @Composable
 fun RecipeDetailScreen(
     recipe: Recipe,
@@ -105,17 +105,20 @@ fun RecipeDetailScreen(
     onMarkCooked: () -> Unit,
     onAskChefAi: (String) -> Unit
 ) {
+    val reduceMotion = rememberReduceMotion()
     val listState = rememberLazyListState()
     val parallaxOffset by remember {
         derivedStateOf {
-            if (listState.firstVisibleItemIndex == 0) {
-                listState.firstVisibleItemScrollOffset * 0.42f
-            } else 160f
+            if (reduceMotion) 0f
+            else if (listState.firstVisibleItemIndex == 0) {
+                listState.firstVisibleItemScrollOffset * 0.36f
+            } else 140f
         }
     }
 
     var selectedTab by remember(recipe.id) { mutableIntStateOf(0) } // 0 = Ingredients, 1 = Cook Mode, 2 = Nutrition
     val checkedIngredients = remember(recipe.id) { mutableStateMapOf<Int, Boolean>() }
+    val completedSteps = remember(recipe.id) { mutableStateMapOf<Int, Boolean>() }
     var activeStepIndex by remember(recipe.id) { mutableIntStateOf(0) }
     var timerRunning by remember(recipe.id, activeStepIndex) { mutableStateOf(false) }
 
@@ -138,14 +141,15 @@ fun RecipeDetailScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBg)
+            .background(AppBackground)
     ) {
-        // Full-bleed Parallax Hero Image
+        // Full-bleed Parallax Hero Image with shared-element target bounds
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(350.dp)
+                .height(340.dp)
                 .graphicsLayer { translationY = -parallaxOffset }
+                .sharedRecipePhotoTarget(recipe.id)
         ) {
             Image(
                 painter = painterResource(id = resolveRecipeImage(recipe.imageKey)),
@@ -159,10 +163,10 @@ fun RecipeDetailScreen(
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.0f to ObsidianBg.copy(alpha = 0.58f),
-                                0.4f to Color.Transparent,
-                                0.85f to ObsidianBg.copy(alpha = 0.86f),
-                                1.0f to ObsidianBg
+                                0.0f to AppBackground.copy(alpha = 0.52f),
+                                0.35f to Color.Transparent,
+                                0.80f to AppBackground.copy(alpha = 0.82f),
+                                1.0f to AppBackground
                             )
                         )
                     )
@@ -172,127 +176,114 @@ fun RecipeDetailScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 248.dp, bottom = 118.dp)
+            contentPadding = PaddingValues(top = 256.dp, bottom = 128.dp)
         ) {
             item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                        .padding(horizontal = CuisineTokens.ScreenMargin),
+                    verticalArrangement = Arrangement.spacedBy(CuisineTokens.SpaceLg)
                 ) {
-                    // Sushimi-Inspired Overlapping Summary Card
+                    // Clean Summary Card
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .obsidianCard(
-                                cornerRadius = 28.dp,
-                                fillColor = SmokedCard.copy(alpha = 0.96f),
-                                borderColor = HairlineBorder
+                            .softCard(
+                                cornerRadius = CuisineTokens.RadiusSheet,
+                                fillColor = CardSurface,
+                                elevation = CuisineTokens.ShadowCard
                             )
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = resolveRecipeImage(recipe.imageKey)),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(72.dp)
-                                    .clip(CircleShape)
-                                    .border(2.dp, Ember.copy(alpha = 0.65f), CircleShape)
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(EmberSoft)
-                                        .padding(horizontal = 9.dp, vertical = 3.dp)
-                                ) {
-                                    Text(
-                                        text = (recipe.badgeText ?: recipe.regionTag).uppercase(Locale.getDefault()),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            letterSpacing = 0.9.sp,
-                                            fontSize = 10.sp
-                                        ),
-                                        color = Ember
-                                    )
-                                }
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = recipe.title,
-                                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 21.sp, lineHeight = 26.sp),
-                                    color = PureWhite,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Star, contentDescription = null, tint = GoldAmber, modifier = Modifier.size(15.dp))
-                                    Text(
-                                        text = "${String.format(Locale.US, "%.1f", recipe.rating)} · ${recipe.difficulty}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = IvoryInk
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            text = recipe.title,
+                            style = MaterialTheme.typography.headlineLarge.copy(
+                                fontSize = 26.sp,
+                                lineHeight = 32.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = TextPrimary
+                        )
 
                         Text(
                             text = recipe.description,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = StoneMuted
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp
+                            ),
+                            color = TextSecondary
                         )
 
+                        Spacer(Modifier.height(2.dp))
+
+                        // Quiet key metrics row (calories, rating, prep time, region)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            StatPillDark(
-                                icon = Icons.Rounded.Public,
-                                text = recipe.regionTag,
-                                modifier = Modifier.weight(1f)
+                            QuietMetric(
+                                icon = Icons.Outlined.Schedule,
+                                label = "${recipe.cookTimeMinutes} min"
                             )
-                            StatPillDark(
-                                icon = Icons.Rounded.LocalFireDepartment,
-                                text = "${recipe.calories} kcal",
-                                iconTint = Ember,
-                                modifier = Modifier.weight(1f)
+                            QuietMetric(
+                                icon = Icons.Outlined.LocalFireDepartment,
+                                label = "${recipe.calories} kcal"
                             )
-                            StatPillDark(
-                                icon = Icons.Rounded.Schedule,
-                                text = "${recipe.cookTimeMinutes}m",
-                                iconTint = MintLive
+                            QuietMetric(
+                                icon = Icons.Outlined.StarOutline,
+                                label = String.format(Locale.US, "%.1f", recipe.rating)
+                            )
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            QuietMetric(
+                                icon = Icons.Outlined.Public,
+                                label = recipe.regionTag
+                            )
+                            Text(
+                                text = "·",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
+                            Text(
+                                text = recipe.difficulty,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
                             )
                         }
                     }
 
-                    // M3 Expressive Segmented Pill Tabs
+                    // Calm Segmented Control
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .obsidianCard(cornerRadius = 50.dp, fillColor = SmokedCard)
+                            .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                            .background(CardSurface)
                             .padding(4.dp)
                     ) {
                         listOf("Ingredients", "Cook Mode", "Nutrition").forEachIndexed { idx, label ->
                             val isActive = selectedTab == idx
                             val bg by animateColorAsState(
-                                targetValue = if (isActive) Ember else Color.Transparent,
-                                animationSpec = spring(),
+                                targetValue = if (isActive) AccentAmber else Color.Transparent,
+                                animationSpec = if (reduceMotion) tween(0) else CuisineTokens.softSpring(),
                                 label = "detail_tab_bg_$idx"
+                            )
+                            val fg by animateColorAsState(
+                                targetValue = if (isActive) OnAccent else TextSecondary,
+                                animationSpec = tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs),
+                                label = "detail_tab_fg_$idx"
                             )
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(50))
+                                    .heightIn(min = CuisineTokens.TouchTargetMin)
+                                    .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                                     .background(bg)
                                     .bouncyClickable(pressedScale = 0.96f) { selectedTab = idx }
                                     .testTag("detail_tab_$idx"),
@@ -300,8 +291,11 @@ fun RecipeDetailScreen(
                             ) {
                                 Text(
                                     text = label,
-                                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                    color = if (isActive) PureWhite else StoneMuted
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 13.sp,
+                                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium
+                                    ),
+                                    color = fg
                                 )
                             }
                         }
@@ -310,7 +304,10 @@ fun RecipeDetailScreen(
                     // Tab Content
                     AnimatedContent(
                         targetState = selectedTab,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        transitionSpec = {
+                            fadeIn(tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs)) togetherWith
+                                fadeOut(tween(if (reduceMotion) 0 else 140))
+                        },
                         label = "detail_tab_content"
                     ) { tab ->
                         when (tab) {
@@ -321,6 +318,7 @@ fun RecipeDetailScreen(
                             1 -> CookModeSection(
                                 recipe = recipe,
                                 activeStepIndex = activeStepIndex,
+                                completedSteps = completedSteps,
                                 timerRunning = timerRunning,
                                 remainingSeconds = remainingSeconds,
                                 totalStepSeconds = totalStepSeconds,
@@ -328,6 +326,9 @@ fun RecipeDetailScreen(
                                     activeStepIndex = idx
                                     timerRunning = false
                                     remainingSeconds = ((recipe.steps.getOrNull(idx)?.timeMinutes ?: 5).coerceAtLeast(1)) * 60
+                                },
+                                onToggleStepDone = { idx ->
+                                    completedSteps[idx] = !(completedSteps[idx] == true)
                                 },
                                 onToggleTimer = {
                                     if (remainingSeconds == 0) remainingSeconds = totalStepSeconds
@@ -345,7 +346,7 @@ fun RecipeDetailScreen(
             }
         }
 
-        // Top Floating Glass Controls
+        // Top Floating Controls
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -362,78 +363,125 @@ fun RecipeDetailScreen(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
-                        .background(ObsidianBg.copy(alpha = 0.65f))
-                        .border(1.dp, GlassHighlight, CircleShape),
+                        .background(SheetSurface.copy(alpha = 0.86f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Go back",
-                        tint = PureWhite,
+                        tint = TextPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
             }
-            Text(
-                text = "Details",
-                style = MaterialTheme.typography.titleMedium,
-                color = PureWhite
-            )
+
             AnimatedHeartButton(
                 isSaved = recipe.isSaved,
                 onToggle = onToggleSave,
-                containerColor = ObsidianBg.copy(alpha = 0.65f),
-                tintSaved = Ember,
-                tintUnsaved = PureWhite,
+                containerColor = SheetSurface.copy(alpha = 0.86f),
+                tintSaved = AccentAmber,
+                tintUnsaved = TextPrimary,
                 modifier = Modifier.testTag("detail_save_button")
             )
         }
 
-        // Sushimi-Inspired Dual Bottom Pill CTAs
+        // Bottom Dual Pill CTAs
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(ObsidianBg.copy(alpha = 0f), ObsidianBg.copy(alpha = 0.94f), ObsidianBg)
+                        colors = listOf(
+                            AppBackground.copy(alpha = 0f),
+                            AppBackground.copy(alpha = 0.94f),
+                            AppBackground
+                        )
                     )
                 )
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = CuisineTokens.ScreenMargin, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .height(56.dp)
-                    .obsidianCard(cornerRadius = 50.dp, fillColor = GraphiteElevated)
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                    .background(SheetSurface)
                     .bouncyClickable(pressedScale = 0.96f) { onAskChefAi(recipe.title) }
                     .testTag("detail_ask_ai_button"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Ember, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(7.dp))
-                Text("Chef AI", style = MaterialTheme.typography.titleSmall, color = PureWhite)
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = AccentAmber,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Chef AI",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = TextPrimary
+                )
             }
+
             Row(
                 modifier = Modifier
                     .weight(1.45f)
-                    .height(56.dp)
-                    .shadow(14.dp, RoundedCornerShape(50), ambientColor = EmberGlow, spotColor = EmberGlow)
-                    .clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(listOf(Ember, EmberDeep)))
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                    .background(AccentAmber)
                     .bouncyClickable(pressedScale = 0.96f, onClick = onMarkCooked)
                     .testTag("detail_mark_cooked_button"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = PureWhite, modifier = Modifier.size(19.dp))
+                Icon(
+                    imageVector = Icons.Outlined.CheckCircle,
+                    contentDescription = null,
+                    tint = OnAccent,
+                    modifier = Modifier.size(19.dp)
+                )
                 Spacer(Modifier.width(8.dp))
-                Text("Mark Cooked · +50", style = MaterialTheme.typography.titleSmall, color = PureWhite)
+                Text(
+                    text = "Mark Cooked",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = OnAccent
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun QuietMetric(
+    icon: ImageVector,
+    label: String
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = TextSecondary,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+            color = TextSecondary
+        )
     }
 }
 
@@ -445,68 +493,16 @@ private fun IngredientsSection(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         recipe.ingredients.forEachIndexed { idx, ing ->
             val isChecked = checkedIngredients[idx] == true
-            val checkBg by animateColorAsState(
-                targetValue = if (isChecked) MintLive else Color.Transparent,
-                label = "ing_check_$idx"
+            val subtitle = ing.quantity + if (ing.optional) " · Optional" else ""
+            AnimatedCheckRow(
+                title = ing.name,
+                subtitle = subtitle,
+                checked = isChecked,
+                onToggle = { checkedIngredients[idx] = !isChecked },
+                checkedColor = AccentAmber,
+                checkTint = OnAccent,
+                modifier = Modifier.testTag("ingredient_row_$idx")
             )
-            val rowAlpha by animateFloatAsState(
-                targetValue = if (isChecked) 0.55f else 1f,
-                label = "ing_alpha_$idx"
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer { alpha = rowAlpha }
-                    .obsidianCard(
-                        cornerRadius = 18.dp,
-                        fillColor = SmokedCard,
-                        borderColor = if (isChecked) MintLive.copy(alpha = 0.4f) else HairlineBorder
-                    )
-                    .bouncyClickable(pressedScale = 0.98f) {
-                        checkedIngredients[idx] = !isChecked
-                    }
-                    .padding(horizontal = 14.dp, vertical = 14.dp)
-                    .testTag("ingredient_row_$idx"),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(checkBg)
-                        .border(
-                            width = 2.dp,
-                            color = if (isChecked) MintLive else StoneMuted.copy(alpha = 0.6f),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isChecked) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = "Checked",
-                            tint = ObsidianBg,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = ing.name,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                            textDecoration = if (isChecked) TextDecoration.LineThrough else TextDecoration.None
-                        ),
-                        color = PureWhite
-                    )
-                    Text(
-                        text = ing.quantity + if (ing.optional) " · Optional" else "",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = StoneMuted
-                    )
-                }
-            }
         }
     }
 }
@@ -515,10 +511,12 @@ private fun IngredientsSection(
 private fun CookModeSection(
     recipe: Recipe,
     activeStepIndex: Int,
+    completedSteps: MutableMap<Int, Boolean>,
     timerRunning: Boolean,
     remainingSeconds: Int,
     totalStepSeconds: Int,
     onSelectStep: (Int) -> Unit,
+    onToggleStepDone: (Int) -> Unit,
     onToggleTimer: () -> Unit,
     onResetTimer: () -> Unit
 ) {
@@ -528,119 +526,130 @@ private fun CookModeSection(
     val progress = if (totalStepSeconds > 0) {
         (remainingSeconds.toFloat() / totalStepSeconds.toFloat()).coerceIn(0f, 1f)
     } else 1f
+    val reduceMotion = rememberReduceMotion()
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // BBQ Pitmaster-Inspired Live Step Timer Card
         if (activeStep != null) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .obsidianCard(
-                        cornerRadius = 24.dp,
-                        fillColor = SmokedCard,
-                        borderColor = if (timerRunning) MintLive.copy(alpha = 0.55f) else Ember.copy(alpha = 0.4f)
+                    .softCard(
+                        cornerRadius = CuisineTokens.RadiusCard,
+                        fillColor = CardSurface,
+                        elevation = CuisineTokens.ShadowCard
                     )
-                    .padding(18.dp),
+                    .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "STEP ${activeStep.order} OF ${recipe.steps.size}",
-                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                            color = StoneMuted
+                            text = "Step ${activeStep.order} of ${recipe.steps.size}",
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            color = TextSecondary
                         )
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             text = activeStep.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = PureWhite
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = TextPrimary
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(if (timerRunning) MintSoft else EmberSoft)
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = if (timerRunning) "In Progress" else "Ready",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (timerRunning) MintLive else Ember
-                        )
-                    }
+                    Text(
+                        text = if (timerRunning) "Running" else "Ready",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = if (timerRunning) SystemSuccess else TextSecondary
+                    )
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(20.dp)
+                    horizontalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
                     RadialProgressGauge(
                         progress = progress,
                         centerLabel = String.format(Locale.US, "%02d:%02d", mins, secs),
-                        subLabel = "REMAINING",
-                        accentColor = if (timerRunning) MintLive else Ember,
-                        size = 110.dp,
-                        strokeWidth = 9.dp
+                        subLabel = "left",
+                        accentColor = if (timerRunning) SystemSuccess else AccentAmber,
+                        size = 112.dp,
+                        strokeWidth = 8.dp
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (timerRunning) MintLive else Ember)
-                                .bouncyClickable(pressedScale = 0.94f, onClick = onToggleTimer)
+                                .heightIn(min = CuisineTokens.TouchTargetMin)
+                                .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                .background(if (timerRunning) SheetSurface else AccentAmber)
+                                .bouncyClickable(pressedScale = 0.95f, onClick = onToggleTimer)
                                 .padding(horizontal = 20.dp, vertical = 12.dp)
                                 .testTag("cook_timer_toggle"),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
                                 imageVector = if (timerRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 contentDescription = if (timerRunning) "Pause timer" else "Start timer",
-                                tint = if (timerRunning) ObsidianBg else PureWhite,
+                                tint = if (timerRunning) TextPrimary else OnAccent,
                                 modifier = Modifier.size(19.dp)
                             )
                             Text(
-                                text = if (timerRunning) "Pause" else "Start Timer",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (timerRunning) ObsidianBg else PureWhite
+                                text = if (timerRunning) "Pause" else "Start",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = if (timerRunning) TextPrimary else OnAccent
                             )
                         }
+
                         Row(
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(GraphiteInset)
-                                .border(1.dp, HairlineBorder, RoundedCornerShape(50))
-                                .bouncyClickable(pressedScale = 0.94f, onClick = onResetTimer)
-                                .padding(horizontal = 18.dp, vertical = 12.dp),
+                                .heightIn(min = CuisineTokens.TouchTargetMin)
+                                .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                .background(SheetSurface)
+                                .bouncyClickable(pressedScale = 0.95f, onClick = onResetTimer)
+                                .padding(horizontal = 20.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Rounded.Replay, contentDescription = "Reset timer", tint = IvoryInk, modifier = Modifier.size(16.dp))
-                            Text("Reset", style = MaterialTheme.typography.labelMedium, color = IvoryInk)
+                            Icon(
+                                imageVector = Icons.Rounded.Replay,
+                                contentDescription = "Reset timer",
+                                tint = TextSecondary,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Text(
+                                text = "Reset",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = TextPrimary
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Step List Cards
+        // Checkable step cards
         recipe.steps.forEachIndexed { idx, step ->
             val isActive = idx == activeStepIndex
+            val isDone = completedSteps[idx] == true
+            val cardBg by animateColorAsState(
+                targetValue = if (isActive) SheetSurface else CardSurface,
+                animationSpec = tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs),
+                label = "step_bg_$idx"
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .obsidianCard(
-                        cornerRadius = 20.dp,
-                        fillColor = if (isActive) GraphiteElevated else SmokedCard,
-                        borderColor = if (isActive) Ember else HairlineBorder
-                    )
+                    .clip(RoundedCornerShape(CuisineTokens.RadiusCard))
+                    .background(cardBg)
                     .bouncyClickable(pressedScale = 0.98f) { onSelectStep(idx) }
                     .padding(16.dp)
                     .testTag("cooking_step_$idx")
@@ -651,34 +660,47 @@ private fun CookModeSection(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(30.dp)
+                            .size(CuisineTokens.TouchTargetMin)
                             .clip(CircleShape)
-                            .background(if (isActive) Ember else GraphiteInset),
+                            .bouncyClickable(pressedScale = 0.9f) { onToggleStepDone(idx) },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "${step.order}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (isActive) PureWhite else StoneMuted
+                        AnimatedCheckMark(
+                            checked = isDone,
+                            checkedColor = AccentAmber,
+                            checkTint = OnAccent,
+                            uncheckedBorderColor = if (isActive) AccentAmber else TextSecondary.copy(alpha = 0.5f)
                         )
                     }
+
                     Text(
-                        text = step.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
-                        color = PureWhite,
+                        text = "${step.order}. ${step.title}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
+                        ),
+                        color = if (isDone) TextSecondary else TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
+
                     Text(
                         text = "${step.timeMinutes}m",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isActive) Ember else StoneMuted
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = if (isActive) AccentAmber else TextSecondary
                     )
                 }
-                Spacer(Modifier.height(8.dp))
+
+                Spacer(Modifier.height(6.dp))
+
                 Text(
                     text = step.instruction,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (isActive) IvoryInk.copy(alpha = 0.9f) else StoneMuted
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp
+                    ),
+                    color = if (isDone) TextSecondary.copy(alpha = 0.6f) else TextSecondary,
+                    modifier = Modifier.padding(start = 60.dp)
                 )
             }
         }
@@ -692,15 +714,15 @@ private fun NutritionSection(recipe: Recipe) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            NutritionBentoTile("Calories", "${recipe.calories}", "kcal", Ember, Modifier.weight(1f))
-            NutritionBentoTile("Protein", recipe.protein, "per serving", MintLive, Modifier.weight(1f))
+            NutritionBentoTile("Calories", "${recipe.calories}", "kcal", AccentAmber, Modifier.weight(1f))
+            NutritionBentoTile("Protein", recipe.protein, "per serving", TextPrimary, Modifier.weight(1f))
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            NutritionBentoTile("Carbs", recipe.carbs, "energy", GoldAmber, Modifier.weight(1f))
-            NutritionBentoTile("Healthy Fats", recipe.fat, "balance", IvoryInk, Modifier.weight(1f))
+            NutritionBentoTile("Carbs", recipe.carbs, "energy", TextPrimary, Modifier.weight(1f))
+            NutritionBentoTile("Fats", recipe.fat, "balance", TextPrimary, Modifier.weight(1f))
         }
     }
 }
@@ -715,12 +737,28 @@ private fun NutritionBentoTile(
 ) {
     Column(
         modifier = modifier
-            .obsidianCard(cornerRadius = 22.dp, fillColor = SmokedCard)
-            .padding(18.dp),
+            .softCard(
+                cornerRadius = CuisineTokens.RadiusCard,
+                fillColor = CardSurface,
+                elevation = CuisineTokens.ShadowCard
+            )
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = StoneMuted)
-        Text(value, style = MaterialTheme.typography.headlineMedium, color = accent)
-        Text(caption, style = MaterialTheme.typography.labelSmall, color = StoneMuted.copy(alpha = 0.8f))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            color = TextSecondary
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            color = accent
+        )
+        Text(
+            text = caption,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            color = TextSecondary
+        )
     }
 }

@@ -42,34 +42,37 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.model.CookedHistoryItem
 import com.example.data.model.Recipe
 import com.example.data.model.UserProfile
 import com.example.ui.components.MenuGridCard
 import com.example.ui.components.SkeletonBlock
-import com.example.ui.components.StackedSpecialsDeck
 import com.example.ui.components.StaggeredEntrance
+import com.example.ui.components.YourSpecialsArc
 import com.example.ui.components.bouncyClickable
-import com.example.ui.theme.AccentTerracotta
+import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AppBackground
+import com.example.ui.theme.BarTranslucent
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CuisineTokens
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
-import com.example.ui.theme.SeparatorHairline
-import com.example.ui.theme.SurfaceBarTranslucent
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.SurfaceMuted
-import com.example.ui.theme.WarmCanvas
+import com.example.ui.theme.SeparatorWarm
+import com.example.ui.theme.SheetSurface
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.rememberReduceMotion
 
 /**
- * Apple-HIG redesigned Home screen:
- * - Soft warm light canvas (#F6F4F1) with translucent scrolled top bar
- * - Single clear primary focus: swipeable stacked deck for Special Offers / Featured dishes
- * - Roomy 2-column Menu grid below showing only round dish photo, name, and prep time
- * - Zero repeated badges, zero calories/ratings on cards, >= 13sp typography, >= 48dp touch targets
+ * Calm Apple-style Home screen on solid #1C1A19:
+ * - Translucent top bar on scroll with large bold title and profile button
+ * - Single clean "What's in your fridge?" shortcut
+ * - "Your Specials": personal cooking diary on a curved warm Canvas string arc
+ * - Roomy 2-column Menu grid below (photo, name, prep time only)
+ * - Generous bottom clearance so nothing hides behind the curved notch bar & raised ball
  */
 @Composable
 fun HomeScreen(
     recipes: List<Recipe>,
+    cookedHistory: List<CookedHistoryItem>,
     userProfile: UserProfile,
     selectedCategory: String,
     onSelectCategory: (String) -> Unit,
@@ -85,15 +88,10 @@ fun HomeScreen(
     }
     val reduceMotion = rememberReduceMotion()
     val headerBg by animateColorAsState(
-        targetValue = if (isScrolled) SurfaceBarTranslucent else Color.Transparent,
+        targetValue = if (isScrolled) BarTranslucent else Color.Transparent,
         animationSpec = tween(if (reduceMotion) 0 else CuisineTokens.DurationFastMs),
         label = "home_header_bg"
     )
-
-    val specials = remember(recipes) {
-        val featured = recipes.filter { it.isFeatured }
-        (if (featured.size >= 3) featured else recipes).take(4)
-    }
 
     val menuItems = remember(recipes) {
         recipes.take(6)
@@ -102,7 +100,7 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmCanvas)
+            .background(AppBackground)
     ) {
         LazyColumn(
             state = listState,
@@ -111,7 +109,7 @@ fun HomeScreen(
                 .windowInsetsPadding(WindowInsets.statusBars),
             contentPadding = PaddingValues(
                 top = 72.dp,
-                bottom = 116.dp
+                bottom = 148.dp
             ),
             verticalArrangement = Arrangement.spacedBy(CuisineTokens.SectionGap)
         ) {
@@ -119,6 +117,7 @@ fun HomeScreen(
             item {
                 StaggeredEntrance(
                     index = 0,
+                    onceKey = "home_fridge_cta",
                     modifier = Modifier.padding(horizontal = CuisineTokens.ScreenMargin)
                 ) {
                     Row(
@@ -126,7 +125,7 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .height(52.dp)
                             .clip(RoundedCornerShape(CuisineTokens.RadiusInner))
-                            .background(SurfaceMuted)
+                            .background(SheetSurface)
                             .bouncyClickable(pressedScale = 0.98f, onClick = onOpenPantry)
                             .padding(horizontal = 16.dp)
                             .testTag("home_fridge_cta"),
@@ -135,60 +134,50 @@ fun HomeScreen(
                         Icon(
                             imageVector = Icons.Outlined.Search,
                             contentDescription = null,
-                            tint = InkSecondary,
+                            tint = TextSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
                             text = "What's in your fridge?",
                             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
-                            color = InkSecondary
+                            color = TextSecondary
                         )
                     }
                 }
             }
 
-            // 2. Stacked Swipeable Specials Deck (reference layout in soft light mode)
+            // 2. Your Specials (personal cooking diary on half-circle string arc)
             item {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(CuisineTokens.SpaceMd)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = CuisineTokens.ScreenMargin)
                     ) {
                         Text(
-                            text = "Chef's Specials",
+                            text = "Your Specials",
                             style = MaterialTheme.typography.headlineLarge,
-                            color = InkPrimary
+                            color = TextPrimary
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Swipe to explore today's highlights",
+                            text = if (cookedHistory.isEmpty()) {
+                                "Your personal cooking diary"
+                            } else {
+                                "Recent meals along your diary"
+                            },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = InkSecondary
+                            color = TextSecondary
                         )
                     }
 
-                    if (specials.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 36.dp)
-                        ) {
-                            SkeletonBlock(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(332.dp),
-                                cornerRadius = 24.dp
-                            )
-                        }
-                    } else {
-                        StackedSpecialsDeck(
-                            recipes = specials,
-                            onOpenRecipe = onOpenRecipe
-                        )
-                    }
+                    YourSpecialsArc(
+                        meals = cookedHistory,
+                        onOpenRecipe = onOpenRecipe,
+                        onBrowseRecipes = { onSeeAllCategory("All") }
+                    )
                 }
             }
 
@@ -206,7 +195,7 @@ fun HomeScreen(
                         Text(
                             text = "Menu",
                             style = MaterialTheme.typography.headlineLarge.copy(fontSize = 24.sp),
-                            color = InkPrimary
+                            color = TextPrimary
                         )
                         Box(
                             modifier = Modifier
@@ -220,7 +209,7 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.Medium
                                 ),
-                                color = AccentTerracotta
+                                color = AccentAmber
                             )
                         }
                     }
@@ -254,6 +243,7 @@ fun HomeScreen(
                                     pair.forEachIndexed { colIdx, recipe ->
                                         StaggeredEntrance(
                                             index = rowIdx * 2 + colIdx,
+                                            onceKey = "home_menu_${recipe.id}",
                                             modifier = Modifier.weight(1f)
                                         ) {
                                             MenuGridCard(
@@ -271,7 +261,7 @@ fun HomeScreen(
             }
         }
 
-        // Translucent frosted top bar pinned gracefully above content
+        // Translucent top bar pinned gracefully above content
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -290,13 +280,13 @@ fun HomeScreen(
                 Text(
                     text = "Discover",
                     style = MaterialTheme.typography.displayLarge.copy(fontSize = 32.sp),
-                    color = InkPrimary
+                    color = TextPrimary
                 )
                 Box(
                     modifier = Modifier
                         .size(CuisineTokens.TouchTargetMin)
                         .clip(CircleShape)
-                        .background(SurfaceCard)
+                        .background(CardSurface)
                         .bouncyClickable(pressedScale = 0.94f, onClick = onOpenProfile)
                         .testTag("home_profile_avatar"),
                     contentAlignment = Alignment.Center
@@ -304,13 +294,13 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.Outlined.Person,
                         contentDescription = "Open profile",
-                        tint = InkPrimary,
+                        tint = TextPrimary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
             }
             if (isScrolled) {
-                HorizontalDivider(thickness = 0.5.dp, color = SeparatorHairline)
+                HorizontalDivider(thickness = 0.5.dp, color = SeparatorWarm)
             }
         }
     }

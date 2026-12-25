@@ -1,8 +1,8 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,31 +60,29 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AccentAmberDeep
+import com.example.ui.theme.AppBackground
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CuisineTokens
-import com.example.ui.theme.Ember
-import com.example.ui.theme.EmberDeep
-import com.example.ui.theme.GoldAmber
 import com.example.ui.theme.GraphiteInset
 import com.example.ui.theme.HairlineBorder
-import com.example.ui.theme.IvoryInk
-import com.example.ui.theme.MintLive
-import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.ShadowSoftAmbient
 import com.example.ui.theme.ShadowSoftSpot
-import com.example.ui.theme.SmokedCard
-import com.example.ui.theme.StoneMuted
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.SurfaceMuted
+import com.example.ui.theme.SheetSurface
+import com.example.ui.theme.SystemSuccess
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.delay
 
 /**
- * Apple-HIG soft light card surface: matte #FCFCFB fill, 20dp corner radius,
+ * Calm warm-dark card surface: matte #292624 fill, 20dp corner radius,
  * very soft diffuse shadow, and zero harsh borders.
  */
 fun Modifier.softCard(
     cornerRadius: Dp = CuisineTokens.RadiusCard,
-    fillColor: Color = SurfaceCard,
+    fillColor: Color = CardSurface,
     elevation: Dp = CuisineTokens.ShadowCard
 ): Modifier = this
     .shadow(
@@ -96,8 +95,8 @@ fun Modifier.softCard(
     .background(fillColor)
 
 /**
- * Soft shimmer skeleton block for graceful loading states.
- * Respects the system Reduce Motion setting.
+ * Soft loading skeleton block. Animation runs ONLY while a loading placeholder is shown
+ * and stays completely static under Reduce Motion.
  */
 @Composable
 fun SkeletonBlock(
@@ -111,7 +110,7 @@ fun SkeletonBlock(
         val infinite = rememberInfiniteTransition(label = "skeleton_shimmer")
         val anim by infinite.animateFloat(
             initialValue = 0.45f,
-            targetValue = 0.9f,
+            targetValue = 0.85f,
             animationSpec = infiniteRepeatable(
                 animation = tween(900, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
@@ -123,12 +122,12 @@ fun SkeletonBlock(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
-            .background(SurfaceMuted.copy(alpha = alpha))
+            .background(SheetSurface.copy(alpha = alpha))
     )
 }
 
 /**
- * Image with soft warm placeholder backdrop and calm fade-in (260ms).
+ * Image with warm dark placeholder backdrop and calm fade-in (260ms).
  * Automatically skips animation when Reduce Motion is enabled.
  */
 @Composable
@@ -142,7 +141,7 @@ fun SoftFadeImage(
     var loaded by remember(resId) { mutableStateOf(reduceMotion) }
     LaunchedEffect(resId, reduceMotion) {
         if (!reduceMotion) {
-            delay(40L)
+            delay(32L)
             loaded = true
         }
     }
@@ -154,7 +153,7 @@ fun SoftFadeImage(
         ),
         label = "image_fade_in"
     )
-    Box(modifier = modifier.background(SurfaceMuted)) {
+    Box(modifier = modifier.background(SheetSurface)) {
         Image(
             painter = painterResource(id = resId),
             contentDescription = contentDescription,
@@ -167,11 +166,11 @@ fun SoftFadeImage(
 }
 
 /**
- * Legacy dark card helper kept temporarily for not-yet-redesigned screens.
+ * Legacy card helper aligned to shared warm dark tokens for screens awaiting redesign.
  */
 fun Modifier.obsidianCard(
-    cornerRadius: Dp = 24.dp,
-    fillColor: Color = SmokedCard,
+    cornerRadius: Dp = CuisineTokens.RadiusCard,
+    fillColor: Color = CardSurface,
     borderColor: Color = HairlineBorder,
     borderWidth: Dp = 0.75.dp
 ): Modifier = this
@@ -179,20 +178,15 @@ fun Modifier.obsidianCard(
     .background(fillColor)
     .border(
         width = borderWidth,
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.12f),
-                borderColor.copy(alpha = 0.65f)
-            )
-        ),
+        color = borderColor.copy(alpha = 0.5f),
         shape = RoundedCornerShape(cornerRadius)
     )
 
 /**
- * Legacy dark input helper kept temporarily for not-yet-redesigned screens.
+ * Legacy input helper aligned to shared warm dark tokens for screens awaiting redesign.
  */
 fun Modifier.obsidianInput(
-    cornerRadius: Dp = 50.dp,
+    cornerRadius: Dp = CuisineTokens.RadiusPill,
     fillColor: Color = GraphiteInset,
     borderColor: Color = HairlineBorder
 ): Modifier = this
@@ -200,17 +194,12 @@ fun Modifier.obsidianInput(
     .background(fillColor)
     .border(
         width = 0.75.dp,
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                borderColor.copy(alpha = 0.5f),
-                Color.White.copy(alpha = 0.08f)
-            )
-        ),
+        color = borderColor.copy(alpha = 0.5f),
         shape = RoundedCornerShape(cornerRadius)
     )
 
 /**
- * Gentle spring scale press feedback (respects system Reduce Motion setting).
+ * Gentle spring scale press feedback for cards and buttons (respects Reduce Motion).
  */
 @Composable
 fun Modifier.bouncyClickable(
@@ -223,10 +212,7 @@ fun Modifier.bouncyClickable(
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed && enabled && !reduceMotion) pressedScale else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = CuisineTokens.softSpring(),
         label = "soft_press_scale"
     )
     return this
@@ -243,33 +229,63 @@ fun Modifier.bouncyClickable(
 }
 
 /**
- * Calm staggered entrance (240ms) that disables automatically under Reduce Motion.
+ * Light one-time staggered entrance (240–320ms).
+ * Remembers seen keys across scrolls/navigation so items enter once only.
+ * Under Reduce Motion, uses a simple quick fade without vertical movement.
  */
 @Composable
 fun StaggeredEntrance(
     index: Int,
     modifier: Modifier = Modifier,
     baseDelayMs: Long = 35L,
+    onceKey: String? = null,
     content: @Composable () -> Unit
 ) {
     val reduceMotion = rememberReduceMotion()
-    if (reduceMotion) {
+    val registry = LocalEntranceRegistry.current
+    val effectiveKey = onceKey
+    val alreadySeenLocal = rememberSaveable(effectiveKey ?: index) {
+        mutableStateOf(effectiveKey != null && registry.hasSeen(effectiveKey))
+    }
+
+    if (alreadySeenLocal.value) {
         Box(modifier = modifier) { content() }
         return
     }
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay((index.coerceAtMost(6)) * baseDelayMs)
-        visible = true
+
+    var visible by rememberSaveable(effectiveKey ?: index) { mutableStateOf(false) }
+    LaunchedEffect(effectiveKey ?: index) {
+        if (!visible) {
+            if (!reduceMotion) {
+                delay((index.coerceAtMost(6)) * baseDelayMs)
+            }
+            visible = true
+            alreadySeenLocal.value = true
+            if (effectiveKey != null) {
+                registry.markSeen(effectiveKey)
+            }
+        }
     }
+
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn(animationSpec = tween(durationMillis = CuisineTokens.DurationStandardMs, easing = FastOutSlowInEasing)) +
-            slideInVertically(
-                animationSpec = tween(durationMillis = CuisineTokens.DurationSpringMs, easing = FastOutSlowInEasing),
-                initialOffsetY = { it / 10 }
+        enter = if (reduceMotion) {
+            fadeIn(animationSpec = tween(durationMillis = 140))
+        } else {
+            fadeIn(
+                animationSpec = tween(
+                    durationMillis = CuisineTokens.DurationStandardMs,
+                    easing = FastOutSlowInEasing
+                )
+            ) + slideInVertically(
+                animationSpec = tween(
+                    durationMillis = CuisineTokens.DurationSpringMs,
+                    easing = FastOutSlowInEasing
+                ),
+                initialOffsetY = { it / 12 }
             )
+        }
     ) {
         content()
     }
@@ -287,8 +303,8 @@ fun BrandLogoMark(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(size * 0.28f))
-            .background(ObsidianBg)
-            .border(1.dp, Ember.copy(alpha = 0.35f), RoundedCornerShape(size * 0.28f)),
+            .background(AppBackground)
+            .border(1.dp, AccentAmber.copy(alpha = 0.35f), RoundedCornerShape(size * 0.28f)),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -301,14 +317,14 @@ fun BrandLogoMark(
 }
 
 /**
- * Animated radial progress gauge used on screens awaiting sequential redesign.
+ * Animated radial progress gauge responding to live timer or progress state.
  */
 @Composable
 fun RadialProgressGauge(
     progress: Float,
     centerLabel: String,
     subLabel: String,
-    accentColor: Color = Ember,
+    accentColor: Color = AccentAmber,
     size: Dp = 92.dp,
     strokeWidth: Dp = 8.dp,
     modifier: Modifier = Modifier
@@ -316,7 +332,7 @@ fun RadialProgressGauge(
     val reduceMotion = rememberReduceMotion()
     val animatedSweep by animateFloatAsState(
         targetValue = (progress.coerceIn(0f, 1f)) * 360f,
-        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 600, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 320, easing = FastOutSlowInEasing),
         label = "gauge_sweep"
     )
     Box(
@@ -338,7 +354,7 @@ fun RadialProgressGauge(
             )
             drawArc(
                 brush = Brush.sweepGradient(
-                    colors = listOf(EmberDeep, accentColor, GoldAmber, accentColor)
+                    colors = listOf(AccentAmberDeep, accentColor, accentColor)
                 ),
                 startAngle = -90f,
                 sweepAngle = animatedSweep,
@@ -355,45 +371,57 @@ fun RadialProgressGauge(
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 ),
-                color = IvoryInk
+                color = TextPrimary
             )
             Text(
                 text = subLabel,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
-                color = StoneMuted
+                color = TextSecondary
             )
         }
     }
 }
 
 /**
- * Heart button with gentle spring animation and guaranteed 48.dp touch target.
+ * Heart button with a crisp transient spring pop when toggled saved,
+ * settling cleanly back to 1f scale. Guarantees >= 48.dp touch target.
  */
 @Composable
 fun AnimatedHeartButton(
     isSaved: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = ObsidianBg.copy(alpha = 0.65f),
-    tintSaved: Color = Ember,
-    tintUnsaved: Color = IvoryInk
+    containerColor: Color = SheetSurface.copy(alpha = 0.88f),
+    tintSaved: Color = AccentAmber,
+    tintUnsaved: Color = TextPrimary
 ) {
     val reduceMotion = rememberReduceMotion()
-    val popScale by animateFloatAsState(
-        targetValue = if (isSaved && !reduceMotion) 1.14f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "heart_pop"
-    )
+    val popScale = remember { Animatable(1f) }
+    var initialized by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isSaved, reduceMotion) {
+        if (!initialized) {
+            initialized = true
+            return@LaunchedEffect
+        }
+        if (reduceMotion) {
+            popScale.snapTo(1f)
+        } else if (isSaved) {
+            popScale.snapTo(0.84f)
+            popScale.animateTo(1.24f, animationSpec = tween(110, easing = FastOutSlowInEasing))
+            popScale.animateTo(1f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 420f))
+        } else {
+            popScale.animateTo(0.88f, animationSpec = tween(90))
+            popScale.animateTo(1f, animationSpec = CuisineTokens.softSpring())
+        }
+    }
+
     IconButton(onClick = onToggle, modifier = modifier) {
         Box(
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(containerColor)
-                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+                .background(containerColor),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -403,143 +431,97 @@ fun AnimatedHeartButton(
                 modifier = Modifier
                     .size(18.dp)
                     .graphicsLayer {
-                        scaleX = popScale
-                        scaleY = popScale
+                        scaleX = popScale.value
+                        scaleY = popScale.value
                     }
             )
         }
     }
 }
 
+/**
+ * Calm static status indicator dot (no endless looping decorative pulse).
+ */
 @Composable
 fun AnimatedOnlineDot(modifier: Modifier = Modifier) {
-    val reduceMotion = rememberReduceMotion()
-    val pulseScale: Float
-    val pulseAlpha: Float
-    if (reduceMotion) {
-        pulseScale = 1f
-        pulseAlpha = 0f
-    } else {
-        val infinite = rememberInfiniteTransition(label = "online_pulse")
-        val s by infinite.animateFloat(
-            initialValue = 0.85f,
-            targetValue = 1.65f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1400, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "pulse_scale"
-        )
-        val a by infinite.animateFloat(
-            initialValue = 0.6f,
-            targetValue = 0f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1400, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "pulse_alpha"
-        )
-        pulseScale = s
-        pulseAlpha = a
-    }
-    Box(modifier = modifier.size(16.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.size(14.dp), contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
-                .size(9.dp)
-                .graphicsLayer {
-                    scaleX = pulseScale
-                    scaleY = pulseScale
-                    alpha = pulseAlpha
-                }
-                .background(MintLive, CircleShape)
-        )
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .background(ObsidianBg, CircleShape)
+                .size(11.dp)
+                .background(AppBackground, CircleShape)
         )
         Box(
             modifier = Modifier
                 .size(7.dp)
-                .background(MintLive, CircleShape)
+                .background(SystemSuccess, CircleShape)
         )
     }
 }
 
+/**
+ * Active typing indicator shown ONLY while waiting for/streaming an AI Chef reply.
+ * Completely static under Reduce Motion.
+ */
 @Composable
 fun TypingIndicatorDots(
-    color: Color = Ember,
+    color: Color = AccentAmber,
     modifier: Modifier = Modifier
 ) {
     val reduceMotion = rememberReduceMotion()
-    val infinite = rememberInfiniteTransition(label = "typing_dots")
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        repeat(3) { i ->
-            val offsetY = if (reduceMotion) 0f else {
-                val y by infinite.animateFloat(
+        if (reduceMotion) {
+            repeat(3) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .background(color.copy(alpha = 0.78f), CircleShape)
+                )
+            }
+        } else {
+            val infinite = rememberInfiniteTransition(label = "typing_dots")
+            repeat(3) { i ->
+                val offsetY by infinite.animateFloat(
                     initialValue = 0f,
-                    targetValue = -6f,
+                    targetValue = -5f,
                     animationSpec = infiniteRepeatable(
                         animation = tween(
-                            durationMillis = 460,
-                            delayMillis = i * 120,
+                            durationMillis = 420,
+                            delayMillis = i * 110,
                             easing = FastOutSlowInEasing
                         ),
                         repeatMode = RepeatMode.Reverse
                     ),
                     label = "dot_$i"
                 )
-                y
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .graphicsLayer { translationY = offsetY }
+                        .background(color, CircleShape)
+                )
             }
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .graphicsLayer { translationY = offsetY }
-                    .background(color, CircleShape)
-            )
         }
     }
 }
 
+/**
+ * Subtle static warm ambient backdrop (no endless looping drift animation).
+ */
 @Composable
 fun EmberGlowAtmosphere(modifier: Modifier = Modifier) {
-    val reduceMotion = rememberReduceMotion()
-    val drift = if (reduceMotion) 0.5f else {
-        val infinite = rememberInfiniteTransition(label = "ember_atmosphere")
-        val d by infinite.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(7000, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "drift"
-        )
-        d
-    }
     Canvas(modifier = modifier) {
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Ember.copy(alpha = 0.24f), Color.Transparent)
+                colors = listOf(AccentAmber.copy(alpha = 0.14f), Color.Transparent)
             ),
-            radius = size.minDimension * 0.72f,
+            radius = size.minDimension * 0.68f,
             center = Offset(
-                x = size.width * (0.78f - drift * 0.1f),
-                y = size.height * (0.22f + drift * 0.1f)
-            )
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(GoldAmber.copy(alpha = 0.13f), Color.Transparent)
-            ),
-            radius = size.minDimension * 0.6f,
-            center = Offset(
-                x = size.width * (0.18f + drift * 0.08f),
-                y = size.height * (0.82f - drift * 0.08f)
+                x = size.width * 0.78f,
+                y = size.height * 0.22f
             )
         )
     }

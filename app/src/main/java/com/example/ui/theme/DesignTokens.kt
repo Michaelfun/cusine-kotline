@@ -1,5 +1,10 @@
 package com.example.ui.theme
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -40,6 +45,20 @@ object CuisineTokens {
     const val DurationFastMs = 200
     const val DurationStandardMs = 260
     const val DurationSpringMs = 320
+    const val DurationSheetMs = 300
+
+    fun <T> softSpring(): SpringSpec<T> = spring(
+        dampingRatio = 0.82f,
+        stiffness = 380f
+    )
+
+    fun <T> bouncySpring(): SpringSpec<T> = spring(
+        dampingRatio = 0.56f,
+        stiffness = 460f
+    )
+
+    fun <T> motionSpec(reduceMotion: Boolean, durationMs: Int = DurationStandardMs): AnimationSpec<T> =
+        if (reduceMotion) tween(durationMillis = 0) else tween(durationMillis = durationMs, easing = FastOutSlowInEasing)
 }
 
 /**

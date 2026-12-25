@@ -55,26 +55,6 @@ abstract class CuisineDatabase : RoomDatabase() {
                 dao.insertRecipes(SeedRecipes.all())
                 dao.insertPantryItem(PantryItemEntity("salt", "Salt"))
                 dao.insertPantryItem(PantryItemEntity("tomato", "Tomato"))
-                dao.insertCookedHistory(
-                    CookedHistoryEntity(
-                        recipeId = "ugali-choma",
-                        recipeTitle = "Ugali Choma na Kachumbari",
-                        imageKey = "ugali_choma",
-                        cookTimeMinutes = 40,
-                        calories = 520,
-                        cookedAtMillis = System.currentTimeMillis() - 86_400_000L
-                    )
-                )
-                dao.insertCookedHistory(
-                    CookedHistoryEntity(
-                        recipeId = "chapati",
-                        recipeTitle = "Soft Layered East African Chapati",
-                        imageKey = "chapati",
-                        cookTimeMinutes = 18,
-                        calories = 290,
-                        cookedAtMillis = System.currentTimeMillis() - 172_800_000L
-                    )
-                )
             }
         }
     }
