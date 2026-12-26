@@ -2,6 +2,7 @@ package com.example.data.matching
 
 import com.example.data.model.Recipe
 import com.example.data.model.RecipeIngredient
+import com.example.data.model.UserProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -150,6 +151,72 @@ class RecipeMatcherTest {
         assertFalse(RecipeMatcher.ingredientsMatch(coconutMilk, milkOnly))
         assertFalse(RecipeMatcher.ingredientsMatch("", coconutMilk))
         assertFalse(RecipeMatcher.ingredientsMatch(coconutMilk, ""))
+    }
+
+    @Test
+    fun normalizeIngredient_fixesSilentEPlurals() {
+        val pairs = listOf(
+            "limes" to "lime",
+            "apples" to "apple",
+            "olives" to "olive",
+            "dates" to "date",
+            "grapes" to "grape",
+            "sausages" to "sausage",
+            "spices" to "spice",
+            "noodles" to "noodle"
+        )
+        pairs.forEach { (plural, expected) ->
+            assertEquals("Plural failed for $plural", expected, RecipeMatcher.normalizeIngredient(plural))
+            assertEquals("Singular failed for $expected", expected, RecipeMatcher.normalizeIngredient(expected))
+        }
+    }
+
+    @Test
+    fun ingredientsMatch_blocksDistinctIngredientFalseMatches_keepsCherryTomato() {
+        assertFalse(RecipeMatcher.ingredientsMatch("butter", "peanut butter"))
+        assertFalse(RecipeMatcher.ingredientsMatch("milk", "coconut milk"))
+        assertFalse(RecipeMatcher.ingredientsMatch("pepper", "bell pepper"))
+        assertFalse(RecipeMatcher.ingredientsMatch("pepper", "red bell pepper"))
+        assertFalse(RecipeMatcher.ingredientsMatch("oil", "sesame oil"))
+
+        // Specific compound queries and benign variety modifiers still match.
+        assertTrue(RecipeMatcher.ingredientsMatch("tomato", "cherry tomato"))
+        assertTrue(RecipeMatcher.ingredientsMatch("peanut butter", "crunchy peanut butter"))
+        assertTrue(RecipeMatcher.ingredientsMatch("coconut milk", "thick coconut milk"))
+        assertTrue(RecipeMatcher.ingredientsMatch("bell pepper", "red bell pepper"))
+        assertTrue(RecipeMatcher.ingredientsMatch("sesame oil", "toasted sesame oil"))
+        assertTrue(RecipeMatcher.ingredientsMatch("butter", "unsalted butter"))
+        assertTrue(RecipeMatcher.ingredientsMatch("oil", "cooking oil"))
+        assertTrue(RecipeMatcher.ingredientsMatch("pepper", "black pepper"))
+    }
+
+    @Test
+    fun loadedProfileGate_returnsEmptyWhenProfileIsNull() {
+        val nonVegan = recipe("beef-dish", dietaryTags = listOf("Halal"), ingredients = listOf("beef"))
+        val vegan = recipe("tofu-dish", dietaryTags = listOf("Halal", "Vegan"), ingredients = listOf("beef"))
+
+        assertTrue(RecipeMatcher.filterForLoadedProfile(listOf(nonVegan, vegan), profile = null).isEmpty())
+        assertTrue(
+            RecipeMatcher.rankByPantryForLoadedProfile(
+                allRecipes = listOf(nonVegan, vegan),
+                pantryNames = listOf("beef"),
+                profile = null
+            ).isEmpty()
+        )
+
+        val veganProfile = UserProfile(dietaryPreferences = setOf("Vegan"))
+        assertEquals(
+            listOf("tofu-dish"),
+            RecipeMatcher.filterForLoadedProfile(listOf(nonVegan, vegan), veganProfile).map { it.id }
+        )
+        assertEquals(
+            listOf("tofu-dish"),
+            RecipeMatcher.rankByPantryForLoadedProfile(
+                allRecipes = listOf(nonVegan, vegan),
+                pantryNames = listOf("beef"),
+                profile = veganProfile
+            ).map { it.id }
+        )
     }
 
     // --- Weighted Scoring, 0.55 Cut-off & Sorting ---

@@ -119,7 +119,7 @@ object SeedRecipes {
             ingredientsJson = json.encodeToString(listOf(
                 ing("All-purpose flour", "flour", "3 cups"),
                 ing("Warm water", "water", "1¼ cups"),
-                ing("Cooking oil or butter", "butter", "4 tbsp"),
+                ing("Cooking oil", "oil", "4 tbsp"),
                 ing("Pinch of salt", "salt", "1 tsp"),
                 ing("Pinch of sugar", "sugar", "1 tsp", optional = true)
             )),
@@ -219,13 +219,13 @@ object SeedRecipes {
                 ing("Cooked maize meal (ugali)", "maize flour", "2 cups"),
                 ing("Onion, finely diced", "onion", "1 small"),
                 ing("Garlic powder & chilli", "chilli", "1/2 tsp each"),
-                ing("Butter or oil for searing", "butter", "2 tbsp"),
+                ing("Cooking oil for searing", "oil", "2 tbsp"),
                 ing("Sea salt", "salt", "to taste")
             )),
             stepsJson = json.encodeToString(listOf(
                 step(1, "Shred & Season", "Coarsely crumble firm leftover ugali and mix with diced onion, garlic, salt, and chilli.", 6),
                 step(2, "Press into Patties", "Shape tightly into compact golden rosti disks.", 4),
-                step(3, "Pan-Crisp Both Sides", "Sear in sizzling butter until deep amber and shattering crisp on both faces.", 12)
+                step(3, "Pan-Crisp Both Sides", "Sear in sizzling oil until deep amber and shattering crisp on both faces.", 12)
             ))
         ),
         RecipeEntity(

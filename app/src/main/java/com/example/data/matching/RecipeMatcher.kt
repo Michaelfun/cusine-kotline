@@ -1,6 +1,7 @@
 package com.example.data.matching
 
 import com.example.data.model.Recipe
+import com.example.data.model.UserProfile
 
 /**
  * Pure Kotlin matching engine implementing cuisine_master_context_v4.md Section 4:
@@ -44,6 +45,32 @@ object RecipeMatcher {
         "berries" to "berry",
         "leaves" to "leaf",
         "cloves" to "clove"
+    )
+
+    /**
+     * Modifiers that turn a base ingredient into a fundamentally different ingredient
+     * (e.g. "peanut butter" is not "butter", "coconut milk" is not "milk",
+     * "bell pepper" is not "pepper", "sesame oil" is not "oil").
+     * Harmless variety/prep words like "cherry" in "cherry tomato" are NOT listed here.
+     */
+    private val DISTINCT_INGREDIENT_MODIFIERS: Map<String, Set<String>> = mapOf(
+        "butter" to setOf(
+            "peanut", "almond", "cashew", "hazelnut", "sunflower",
+            "sesame", "cocoa", "shea", "apple", "pumpkin", "mango"
+        ),
+        "milk" to setOf(
+            "coconut", "oat", "almond", "soy", "soya", "rice",
+            "cashew", "hemp", "pea", "condensed", "evaporated"
+        ),
+        "pepper" to setOf(
+            "bell", "sweet", "chili", "chilli", "jalapeno", "cayenne",
+            "serrano", "habanero", "poblano", "ghost", "banana",
+            "red", "green", "yellow", "orange", "roasted"
+        ),
+        "oil" to setOf(
+            "sesame", "chili", "chilli", "truffle", "fish", "coconut",
+            "peanut", "walnut", "avocado", "flax", "flaxseed", "mustard", "essential"
+        )
     )
 
     /**
@@ -118,10 +145,11 @@ object RecipeMatcher {
             token == "maize" -> "maize"
             token.endsWith("ies") && token.length > 4 -> token.dropLast(3) + "y"
             token.endsWith("oes") && token.length > 4 -> token.dropLast(2)
-            token.endsWith("es") && token.length > 4 &&
-                !token.endsWith("cheese") &&
-                !token.endsWith("rice") &&
-                !token.endsWith("sauce") -> token.dropLast(2)
+            (token.endsWith("ches") ||
+                token.endsWith("shes") ||
+                token.endsWith("xes") ||
+                token.endsWith("zes") ||
+                token.endsWith("sses")) && token.length > 4 -> token.dropLast(2)
             token.endsWith("s") && token.length > 3 &&
                 !token.endsWith("ss") &&
                 token != "cuscus" &&
@@ -132,8 +160,13 @@ object RecipeMatcher {
     }
 
     /**
-     * Whole-word token match so "egg" matches "egg", "eggs", or "boiled egg",
-     * while NEVER matching "eggplant".
+     * Whole-word token match with distinct-ingredient modifier protection:
+     * - "egg" matches "egg", "eggs", or "boiled egg", never "eggplant".
+     * - "tomato" matches "cherry tomato".
+     * - "butter" does NOT match "peanut butter".
+     * - "milk" does NOT match "coconut milk".
+     * - "pepper" does NOT match "bell pepper".
+     * - "oil" does NOT match "sesame oil".
      */
     fun ingredientsMatch(pantryNormalized: String, recipeIngredientNormalized: String): Boolean {
         if (pantryNormalized.isEmpty() || recipeIngredientNormalized.isEmpty()) return false
@@ -143,11 +176,52 @@ object RecipeMatcher {
         val recipeTokens = recipeIngredientNormalized.split(' ').filter { it.isNotEmpty() }
         if (pantryTokens.isEmpty() || recipeTokens.isEmpty()) return false
 
-        // All words in the pantry query must appear as whole tokens in the recipe ingredient
-        // (e.g. pantry "tomato" matches "cherry tomato", pantry "coconut milk" matches "thick coconut milk",
-        // but "egg" does NOT match "eggplant" and "corn" does NOT match "peppercorn").
-        return pantryTokens.all { it in recipeTokens }
+        val pantryTokenSet = pantryTokens.toSet()
+        if (!pantryTokenSet.all { it in recipeTokens }) return false
+
+        val extraRecipeTokens = recipeTokens.toSet() - pantryTokenSet
+        val hasDistinctModifier = pantryTokenSet.any { base ->
+            val blocked = DISTINCT_INGREDIENT_MODIFIERS[base]
+            blocked != null &&
+                pantryTokenSet.none { it in blocked } &&
+                extraRecipeTokens.any { it in blocked }
+        }
+        return !hasDistinctModifier
     }
+
+    /**
+     * Returns empty until DataStore finishes loading the user's real profile so
+     * unfiltered recipes are never shown against an empty default profile.
+     */
+    fun filterForLoadedProfile(
+        allRecipes: List<Recipe>,
+        profile: UserProfile?
+    ): List<Recipe> =
+        if (profile == null) {
+            emptyList()
+        } else {
+            filterByHardDietary(allRecipes, profile.dietaryPreferences)
+        }
+
+    /**
+     * Returns empty until DataStore finishes loading the user's real profile so
+     * pantry matches never run against an empty default profile.
+     */
+    fun rankByPantryForLoadedProfile(
+        allRecipes: List<Recipe>,
+        pantryNames: List<String>,
+        profile: UserProfile?
+    ): List<Recipe> =
+        if (profile == null) {
+            emptyList()
+        } else {
+            rankRecipesByPantry(
+                allRecipes = allRecipes,
+                pantryNames = pantryNames,
+                favoriteCuisines = profile.favoriteCuisines,
+                dietaryPreferences = profile.dietaryPreferences
+            )
+        }
 
     /**
      * Applies dietary hard filters, calculates the v4 weighted score, enforces the 0.55 cut-off,
