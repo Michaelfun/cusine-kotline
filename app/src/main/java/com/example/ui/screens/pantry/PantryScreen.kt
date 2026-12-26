@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.ai.AiRecipeUiState
 import com.example.data.model.CuisineCatalogMeta
 import com.example.data.model.Recipe
 import com.example.ui.components.CuisineModalSheet
@@ -94,11 +95,14 @@ import com.example.ui.theme.rememberReduceMotion
 fun PantryScreen(
     ingredients: List<String>,
     matchedRecipes: List<Recipe>,
+    aiRecipeState: AiRecipeUiState,
     onAddIngredient: (String) -> Unit,
     onRemoveIngredient: (String) -> Unit,
     onClearAll: () -> Unit,
     onOpenRecipe: (String) -> Unit,
     onToggleSave: (String) -> Unit,
+    onGenerateAiRecipe: (List<String>) -> Unit,
+    onDismissAiRecipe: () -> Unit,
     onAskAiWithPantry: (String) -> Unit,
     onBack: () -> Unit
 ) {
@@ -597,9 +601,10 @@ fun PantryScreen(
                                         .background(AccentAmber)
                                         .bouncyClickable(pressedScale = 0.96f) {
                                             showResultsSheet = false
-                                            onAskAiWithPantry(ingredients.joinToString(", "))
+                                            onGenerateAiRecipe(ingredients)
                                         }
-                                        .padding(horizontal = 22.dp, vertical = 12.dp),
+                                        .padding(horizontal = 22.dp, vertical = 12.dp)
+                                        .testTag("pantry_generate_ai_recipe_button"),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
@@ -610,11 +615,33 @@ fun PantryScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "Ask Chef AI",
+                                        text = "Generate AI Recipe",
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontWeight = FontWeight.SemiBold
                                         ),
                                         color = OnAccent
+                                    )
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = CuisineTokens.TouchTargetMin)
+                                        .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                        .bouncyClickable(pressedScale = 0.96f) {
+                                            showResultsSheet = false
+                                            onAskAiWithPantry(ingredients.joinToString(", "))
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                                        .testTag("pantry_ask_chef_chat_button"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Ask Chef AI in chat",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium
+                                        ),
+                                        color = AccentAmber
                                     )
                                 }
                             }
@@ -666,4 +693,12 @@ fun PantryScreen(
             }
         }
     }
+
+    AiRecipeSheet(
+        state = aiRecipeState,
+        onRetry = { retryIngredients ->
+            onGenerateAiRecipe(retryIngredients.ifEmpty { ingredients })
+        },
+        onDismiss = onDismissAiRecipe
+    )
 }

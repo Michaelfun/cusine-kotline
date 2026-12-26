@@ -4,6 +4,10 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.ai.AiChefErrorMapper
+import com.example.data.ai.AiRecipeError
+import com.example.data.ai.AiRecipeResult
+import com.example.data.ai.AiRecipeUiState
 import com.example.data.model.ChatMessage
 import com.example.data.prefs.UserPrefsRepository
 import com.example.data.repository.AiChefRepository
@@ -34,6 +38,9 @@ class AiChefViewModel(
 
     private val _uiState = MutableStateFlow(AiChefUiState())
     val uiState: StateFlow<AiChefUiState> = _uiState.asStateFlow()
+
+    private val _aiRecipeState = MutableStateFlow<AiRecipeUiState>(AiRecipeUiState.Idle)
+    val aiRecipeState: StateFlow<AiRecipeUiState> = _aiRecipeState.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -83,6 +90,45 @@ class AiChefViewModel(
     fun retryLastPrompt() {
         val failed = _uiState.value.lastFailedPrompt ?: return
         sendMessage(failed, isRetry = true)
+    }
+
+    fun generatePantryRecipe(ingredients: List<String>) {
+        val cleaned = ingredients.map { it.trim() }.filter { it.isNotEmpty() }
+        if (cleaned.isEmpty() || _aiRecipeState.value is AiRecipeUiState.Loading) return
+
+        _aiRecipeState.value = AiRecipeUiState.Loading(cleaned)
+        viewModelScope.launch {
+            try {
+                val profile = prefsRepository.userProfile.first()
+                when (
+                    val result = aiChefRepository.generateStructuredRecipe(
+                        ingredients = cleaned,
+                        dietaryPreferences = profile.dietaryPreferences,
+                        favoriteCuisines = profile.favoriteCuisines,
+                        skillLevel = profile.skillLevel
+                    )
+                ) {
+                    is AiRecipeResult.Success -> {
+                        _aiRecipeState.value = AiRecipeUiState.Ready(result.recipe)
+                    }
+                    is AiRecipeResult.Failure -> {
+                        _aiRecipeState.value = AiRecipeUiState.Error(result.error, cleaned)
+                    }
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Structured recipe request timed out", e)
+                _aiRecipeState.value = AiRecipeUiState.Error(AiRecipeError.Timeout(), cleaned)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Structured recipe request failed", e)
+                _aiRecipeState.value = AiRecipeUiState.Error(AiChefErrorMapper.mapException(e), cleaned)
+            }
+        }
+    }
+
+    fun clearAiRecipe() {
+        _aiRecipeState.value = AiRecipeUiState.Idle
     }
 
     fun sendMessage(rawText: String, isRetry: Boolean = false) {
@@ -162,15 +208,12 @@ class AiChefViewModel(
                 }
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "AI Chef request timed out", e)
-                val msg = "Chef AI took too long to respond. Please check your connection and try again."
-                handleError(streamingId, prompt, msg)
+                handleError(streamingId, prompt, AiRecipeError.Timeout().userMessage)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "AI Chef generation failed", e)
-                val msg = e.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: "Couldn't reach Chef AI right now. Please try again."
-                handleError(streamingId, prompt, msg)
+                handleError(streamingId, prompt, AiChefErrorMapper.mapException(e).userMessage)
             }
         }
     }

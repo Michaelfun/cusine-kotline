@@ -99,6 +99,7 @@ fun CuisineNavHost(
     val homeCategory by cuisineViewModel.selectedHomeCategory.collectAsStateWithLifecycle()
     val toastMessage by cuisineViewModel.toastMessage.collectAsStateWithLifecycle()
     val aiUiState by aiChefViewModel.uiState.collectAsStateWithLifecycle()
+    val aiRecipeState by aiChefViewModel.aiRecipeState.collectAsStateWithLifecycle()
 
     // Wait for saved onboarding preference so Welcome never flashes for returning guests
     val userProfile = loadedUserProfile
@@ -310,11 +311,14 @@ fun CuisineNavHost(
                             PantryScreen(
                                 ingredients = pantryItems,
                                 matchedRecipes = pantryMatches,
+                                aiRecipeState = aiRecipeState,
                                 onAddIngredient = cuisineViewModel::addPantryIngredient,
                                 onRemoveIngredient = cuisineViewModel::removePantryIngredient,
                                 onClearAll = cuisineViewModel::clearPantry,
                                 onOpenRecipe = { id -> navController.navigate(RecipeDetailRoute(id)) },
                                 onToggleSave = cuisineViewModel::toggleSaved,
+                                onGenerateAiRecipe = aiChefViewModel::generatePantryRecipe,
+                                onDismissAiRecipe = aiChefViewModel::clearAiRecipe,
                                 onAskAiWithPantry = { list ->
                                     aiChefViewModel.setActiveRecipeContext(null)
                                     navigateToTab(MainTab.AiChef)
