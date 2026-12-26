@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowOutward
-import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
@@ -123,17 +122,25 @@ fun ShowcaseRecipeCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = GoldAmber,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = "${String.format(Locale.US, "%.1f", recipe.rating)} · ${recipe.difficulty}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = OnAccent.copy(alpha = 0.88f)
-                    )
+                    if (recipe.rating > 0f) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = GoldAmber,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "${String.format(Locale.US, "%.1f", recipe.rating)} · ${recipe.difficulty}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = OnAccent.copy(alpha = 0.88f)
+                        )
+                    } else {
+                        Text(
+                            text = recipe.difficulty,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = OnAccent.copy(alpha = 0.88f)
+                        )
+                    }
                 }
                 if (showMatchBadge && recipe.matchedIngredientsCount > 0) {
                     Box(
@@ -176,7 +183,7 @@ fun ShowcaseRecipeCard(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${recipe.regionTag} · ${recipe.calories} kcal",
+                    text = recipe.regionTag,
                     style = MaterialTheme.typography.bodySmall,
                     color = StoneMuted,
                     maxLines = 1,
@@ -261,22 +268,10 @@ fun CompactRecipeListRow(
             Spacer(Modifier.height(6.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = StoneMuted, modifier = Modifier.size(13.dp))
-                    Text("${recipe.calories} kcal", style = MaterialTheme.typography.labelSmall, color = StoneMuted)
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Icon(Icons.Rounded.Schedule, contentDescription = null, tint = StoneMuted, modifier = Modifier.size(13.dp))
-                    Text("${recipe.cookTimeMinutes} min", style = MaterialTheme.typography.labelSmall, color = StoneMuted)
-                }
+                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = StoneMuted, modifier = Modifier.size(13.dp))
+                Text("${recipe.cookTimeMinutes} min", style = MaterialTheme.typography.labelSmall, color = StoneMuted)
             }
         }
         AnimatedHeartButton(
@@ -367,16 +362,18 @@ fun GridRecipeCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Icon(Icons.Rounded.Star, contentDescription = "Rating", tint = GoldAmber, modifier = Modifier.size(13.dp))
-                Text(
-                    text = String.format(Locale.US, "%.1f", recipe.rating),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = IvoryInk
-                )
+            if (recipe.rating > 0f) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(Icons.Rounded.Star, contentDescription = "Rating", tint = GoldAmber, modifier = Modifier.size(13.dp))
+                    Text(
+                        text = String.format(Locale.US, "%.1f", recipe.rating),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = IvoryInk
+                    )
+                }
             }
         }
     }
@@ -439,23 +436,19 @@ fun HorizontalRecipeCard(
                 overflow = TextOverflow.Ellipsis,
                 minLines = 2
             )
-            Spacer(Modifier.height(6.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(Icons.Rounded.Star, contentDescription = null, tint = GoldAmber, modifier = Modifier.size(13.dp))
-                Text(
-                    text = String.format(Locale.US, "%.1f", recipe.rating),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = IvoryInk
-                )
-                Box(Modifier.size(3.dp).background(HairlineBorder, CircleShape))
-                Text(
-                    text = "${recipe.calories} kcal",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = StoneMuted
-                )
+            if (recipe.rating > 0f) {
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(Icons.Rounded.Star, contentDescription = "Rating", tint = GoldAmber, modifier = Modifier.size(13.dp))
+                    Text(
+                        text = String.format(Locale.US, "%.1f", recipe.rating),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = IvoryInk
+                    )
+                }
             }
         }
     }

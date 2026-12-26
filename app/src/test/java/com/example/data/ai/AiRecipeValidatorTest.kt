@@ -257,6 +257,91 @@ class AiRecipeValidatorTest {
     }
 
     @Test
+    fun parseAndValidate_blocksEastAfricanFishAndOffalTermsForVeganAndVegetarian() {
+        val terms = listOf(
+            "dagaa",
+            "omena",
+            "mukene",
+            "nile perch",
+            "mbuta",
+            "sangara",
+            "ngege",
+            "liver",
+            "beef liver",
+            "tripe",
+            "matumbo",
+            "oxtail",
+            "kidneys",
+            "gizzards",
+            "tongue",
+            "beef heart",
+            "bone marrow"
+        )
+        terms.forEach { term ->
+            assertRejectedBy("Vegan", term)
+            assertRejectedBy("Vegetarian", term)
+        }
+    }
+
+    @Test
+    fun parseAndValidate_glutenFreeBlocksMandaziSamosaWrappersAndCroissants() {
+        val terms = listOf(
+            "mandazi",
+            "samosa wrapper",
+            "samosa wrappers",
+            "croissant",
+            "croissants",
+            "spring roll wrappers",
+            "wonton wrapper"
+        )
+        terms.forEach { term ->
+            assertRejectedBy("Gluten-Free", term)
+        }
+    }
+
+    @Test
+    fun parseAndValidate_allowsScotchBonnetGoatCheeseCoconutMeatTeffAndGramFlour() {
+        val halalScotchBonnet = validJson(
+            ingredients = """[{"name": "Scotch bonnet pepper", "quantity": "1 small", "optional": true}]"""
+        )
+        assertTrue(AiRecipeValidator.parseAndValidate(halalScotchBonnet, setOf("Halal")) is AiRecipeResult.Success)
+
+        val vegetarianSafe = validJson(
+            ingredients = """
+                [
+                  {"name": "Goat cheese, crumbled", "quantity": "60g", "optional": false},
+                  {"name": "Fresh coconut meat", "quantity": "1/2 cup", "optional": false},
+                  {"name": "Artichoke hearts", "quantity": "1 cup", "optional": true}
+                ]
+            """.trimIndent()
+        )
+        assertTrue(AiRecipeValidator.parseAndValidate(vegetarianSafe, setOf("Vegetarian")) is AiRecipeResult.Success)
+
+        // Goat cheese must STILL be blocked for Vegan while coconut meat is allowed!
+        val veganGoatCheese = validJson(
+            ingredients = """[{"name": "Goat cheese", "quantity": "60g", "optional": false}]"""
+        )
+        assertRejectedBy("Vegan", "Goat cheese")
+        assertTrue((AiRecipeValidator.parseAndValidate(veganGoatCheese, setOf("Vegan")) as AiRecipeResult.Failure).error is AiRecipeError.DietaryConflict)
+
+        val veganCoconutMeat = validJson(
+            ingredients = """[{"name": "Fresh coconut meat", "quantity": "1/2 cup", "optional": false}]"""
+        )
+        assertTrue(AiRecipeValidator.parseAndValidate(veganCoconutMeat, setOf("Vegan")) is AiRecipeResult.Success)
+
+        val gfTeffAndGram = validJson(
+            ingredients = """
+                [
+                  {"name": "Teff flour", "quantity": "1 cup", "optional": false},
+                  {"name": "Whole teff grain", "quantity": "1/2 cup", "optional": false},
+                  {"name": "Gram flour", "quantity": "1 cup", "optional": false}
+                ]
+            """.trimIndent()
+        )
+        assertTrue(AiRecipeValidator.parseAndValidate(gfTeffAndGram, setOf("Gluten-Free")) is AiRecipeResult.Success)
+    }
+
+    @Test
     fun parseAndValidate_ignoresUnknownLegacyDietaryValues() {
         val pastaWithButter = validJson(
             dietaryTags = """[]""",

@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
         CookedHistoryEntity::class,
         ChatMessageEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class CuisineDatabase : RoomDatabase() {
@@ -28,6 +28,17 @@ abstract class CuisineDatabase : RoomDatabase() {
         private var INSTANCE: CuisineDatabase? = null
 
         private val VEGAN_OIL_FIX_IDS = setOf("chapati", "ugali-rosti")
+
+        val PHASE_5B_BATCH_1_IDS = setOf(
+            "githeri",
+            "sukuma-wiki-ugali",
+            "maharagwe-nazi",
+            "beef-pilau",
+            "mandazi",
+            "tomato-egg-stir-fry",
+            "mediterranean-chickpea-salad",
+            "shorbat-adas"
+        )
 
         /**
          * Updates existing v1 installs so Chapati and Ugali Rosti match their Vegan tag (oil only)
@@ -46,6 +57,51 @@ abstract class CuisineDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds Phase 5B Batch 1 recipes to existing v2 installs using INSERT OR IGNORE so
+         * existing saved recipes, pantry items, cooking history, and chat messages stay intact.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                SeedRecipes.all()
+                    .filter { it.id in PHASE_5B_BATCH_1_IDS }
+                    .forEach { recipe ->
+                        db.execSQL(
+                            """
+                            INSERT OR IGNORE INTO recipes (
+                                id, title, description, cuisine, regionTag, difficulty,
+                                cookTimeMinutes, calories, rating, protein, carbs, fat,
+                                imageKey, isFeatured, isTrending, badgeText,
+                                dietaryTagsJson, ingredientsJson, stepsJson, isSaved
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            """.trimIndent(),
+                            arrayOf<Any?>(
+                                recipe.id,
+                                recipe.title,
+                                recipe.description,
+                                recipe.cuisine,
+                                recipe.regionTag,
+                                recipe.difficulty,
+                                recipe.cookTimeMinutes,
+                                recipe.calories,
+                                recipe.rating,
+                                recipe.protein,
+                                recipe.carbs,
+                                recipe.fat,
+                                recipe.imageKey,
+                                if (recipe.isFeatured) 1 else 0,
+                                if (recipe.isTrending) 1 else 0,
+                                recipe.badgeText,
+                                recipe.dietaryTagsJson,
+                                recipe.ingredientsJson,
+                                recipe.stepsJson,
+                                if (recipe.isSaved) 1 else 0
+                            )
+                        )
+                    }
+            }
+        }
+
         fun getInstance(context: Context): CuisineDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: buildDatabase(context).also { INSTANCE = it }
@@ -58,7 +114,7 @@ abstract class CuisineDatabase : RoomDatabase() {
                 CuisineDatabase::class.java,
                 "cuisine_offline.db"
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)

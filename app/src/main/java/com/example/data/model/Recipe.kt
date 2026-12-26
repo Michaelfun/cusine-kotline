@@ -116,6 +116,14 @@ fun resolveRecipeImage(imageKey: String): Int = when (imageKey) {
     "summer_roll" -> R.drawable.img_summer_roll
     "quinoa_bowl" -> R.drawable.img_quinoa_bowl
     "tuscan_pasta" -> R.drawable.img_tuscan_pasta
+    "githeri" -> R.drawable.img_githeri
+    "sukuma_wiki_ugali" -> R.drawable.img_sukuma_wiki_ugali
+    "maharagwe_nazi" -> R.drawable.img_maharagwe_nazi
+    "beef_pilau" -> R.drawable.img_beef_pilau
+    "mandazi" -> R.drawable.img_mandazi
+    "tomato_egg_stir_fry" -> R.drawable.img_tomato_egg_stir_fry
+    "mediterranean_chickpea_salad" -> R.drawable.img_mediterranean_chickpea_salad
+    "shorbat_adas" -> R.drawable.img_shorbat_adas
     "hero_welcome" -> R.drawable.img_hero_welcome
     else -> R.drawable.img_tuscan_pasta
 }
@@ -128,6 +136,9 @@ object CuisineCatalogMeta {
         CuisineCategory("Italian", "Italian", "🍝", "Creamy comfort pastas and rustic sauces"),
         CuisineCategory("Mexican", "Mexican", "🌮", "Vibrant spiced skillets and street eats"),
         CuisineCategory("Asian", "Asian", "🍣", "Crisp wraps, rice, and aromatic glazes"),
+        CuisineCategory("Chinese", "Chinese", "🥢", "Simple homestyle woks and savory sauces"),
+        CuisineCategory("Mediterranean", "Mediterranean", "🫒", "Olive oil, herbs, legumes, and bright salads"),
+        CuisineCategory("Middle Eastern", "Middle Eastern", "🥣", "Warm cumin, lentils, and comforting bowls"),
         CuisineCategory("Indian", "Indian", "🫓", "Warm cardamom, coconut, and layered breads"),
         CuisineCategory("American", "American", "🍔", "Smoky grills and crispy comfort bites")
     )

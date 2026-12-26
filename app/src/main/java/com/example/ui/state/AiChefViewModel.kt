@@ -66,7 +66,7 @@ class AiChefViewModel(
                 timestampMillis = now - 60_000L,
                 suggestedRecipeId = "wali-kuku",
                 suggestedRecipeTitle = "Wali na Kuku wa Kupaka",
-                suggestedRecipeMeta = "15 min · Easy · 460 kcal",
+                suggestedRecipeMeta = "15 min · Easy",
                 suggestedRecipeImageKey = "wali_kuku"
             )
         )

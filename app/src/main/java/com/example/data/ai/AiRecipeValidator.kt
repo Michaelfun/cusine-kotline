@@ -32,19 +32,25 @@ object AiRecipeValidator {
     )
 
     private val MEAT_AND_SEAFOOD_TERMS = listOf(
-        // Red & game meat
+        // Red, game meat & offal (including East African terms)
         "beef", "steak", "veal", "pork", "bacon", "ham", "prosciutto", "pancetta",
         "guanciale", "lard", "tallow", "suet", "sausage", "salami", "pepperoni",
         "chorizo", "bresaola", "mortadella", "meatball", "lamb", "mutton", "goat",
         "venison", "rabbit", "bison", "boar", "gammon", "porchetta", "meat",
+        "liver", "tripe", "matumbo", "oxtail", "ox tongue", "tongue", "kidney",
+        "gizzard", "heart", "brain", "sweetbread", "offal", "intestine", "stomach",
+        "trotter", "cow foot", "marrow",
         // Poultry
         "chicken", "turkey", "duck", "goose", "quail", "pheasant", "poultry",
         // Broths, stocks & animal-derived additives
         "bone broth", "beef broth", "pork broth", "lamb broth", "chicken broth",
         "turkey broth", "duck broth", "fish broth", "meat stock", "beef stock",
         "chicken stock", "fish stock", "gelatin", "gelatine", "collagen", "rennet",
-        // Seafood & fish-based sauces
+        // Seafood, East African fish & fish-based sauces
         "fish sauce", "oyster sauce", "worcestershire", "dashi", "bonito",
+        "dagaa", "omena", "mukene", "kapenta", "usipa", "matemba",
+        "nile perch", "mbuta", "sangara", "ngege", "perege", "sato",
+        "kamongo", "lungfish", "kambale", "changu", "papa", "kingfish",
         "fish", "tilapia", "salmon", "tuna", "cod", "mackerel", "sardine",
         "trout", "halibut", "snapper", "catfish", "sea bass", "shrimp", "prawn",
         "crab", "lobster", "crayfish", "langoustine", "anchovy", "oyster",
@@ -90,9 +96,11 @@ object AiRecipeValidator {
         "durum", "seitan", "malt", "beer", "ale", "stout", "lager",
         "all-purpose flour", "bread flour", "self-raising flour", "self-rising flour", "flour",
         // Breads, crackers, pastries & baked goods
-        "puff pastry", "pie crust", "bread", "baguette", "bun", "chapati",
+        "puff pastry", "pie crust", "samosa wrapper", "spring roll wrapper",
+        "wonton wrapper", "dumpling wrapper", "gyoza wrapper",
+        "bread", "baguette", "bun", "chapati", "mandazi",
         "roti", "naan", "paratha", "pita", "flatbread", "tortilla", "crouton",
-        "cracker", "pastry", "filo", "phyllo", "biscuit", "panko", "breadcrumb",
+        "cracker", "croissant", "pastry", "filo", "phyllo", "biscuit", "panko", "breadcrumb",
         "brioche", "ciabatta", "focaccia", "sourdough", "bagel", "pretzel",
         "pancake", "waffle", "muffin", "dumpling", "wonton", "gnocchi",
         // Pasta & noodles
@@ -104,15 +112,21 @@ object AiRecipeValidator {
         "soy sauce", "teriyaki", "hoisin", "oyster sauce", "malt vinegar"
     )
 
-    private val VEGETARIAN_SAFE_PHRASES = listOf(
+    private val PLANT_MEAT_SAFE_PHRASES = listOf(
         "king oyster mushroom", "oyster mushroom",
+        "coconut meat",
+        "artichoke heart", "heart of palm", "hearts of palm",
         "vegetarian oyster sauce", "vegan oyster sauce", "mushroom oyster sauce",
         "vegan fish sauce", "vegan sausage", "vegan meatball", "vegan bacon",
         "vegan chicken", "vegan beef", "vegan pork", "vegan ham",
         "plant-based broth", "vegetable broth", "veggie broth"
     )
 
-    private val VEGAN_SAFE_PHRASES = VEGETARIAN_SAFE_PHRASES + listOf(
+    private val VEGETARIAN_SAFE_PHRASES = PLANT_MEAT_SAFE_PHRASES + listOf(
+        "goat cheese", "goat's cheese", "goats cheese"
+    )
+
+    private val VEGAN_SAFE_PHRASES = PLANT_MEAT_SAFE_PHRASES + listOf(
         "coconut milk", "oat milk", "almond milk", "soy milk", "soya milk",
         "rice milk", "cashew milk", "hemp milk", "pea milk", "plant-based milk",
         "coconut cream", "oat cream", "soy cream", "cashew cream", "cream of tartar",
@@ -126,7 +140,8 @@ object AiRecipeValidator {
 
     private val HALAL_SAFE_PHRASES = listOf(
         "apple cider vinegar",
-        "ginger ale"
+        "ginger ale",
+        "scotch bonnet"
     )
 
     private val GLUTEN_FREE_SAFE_PHRASES = listOf(
@@ -150,6 +165,7 @@ object AiRecipeValidator {
         "gluten-free baguette", "gluten free baguette",
         "gluten-free bun", "gluten free bun",
         "gluten-free chapati", "gluten free chapati",
+        "gluten-free mandazi", "gluten free mandazi",
         "gluten-free roti", "gluten free roti",
         "gluten-free naan", "gluten free naan",
         "gluten-free pita", "gluten free pita",
@@ -158,15 +174,18 @@ object AiRecipeValidator {
         "gluten-free tortilla", "gluten free tortilla",
         "gluten-free crouton", "gluten free crouton",
         "gluten-free cracker", "gluten free cracker",
+        "gluten-free croissant", "gluten free croissant",
         "gluten-free pastry", "gluten free pastry",
         "gluten-free biscuit", "gluten free biscuit",
         "gluten-free breadcrumb", "gluten free breadcrumb",
         "gluten-free panko", "gluten free panko",
+        "gluten-free samosa wrapper", "gluten free samosa wrapper",
         "gluten-free couscous", "gluten free couscous",
         "gluten-free beer", "gluten free beer",
         "rice flour", "maize flour", "corn flour", "almond flour",
         "chickpea flour", "coconut flour", "oat flour", "cassava flour",
         "tapioca flour", "buckwheat flour", "sorghum flour", "millet flour",
+        "gram flour", "teff flour", "teff",
         "rice noodle", "glass noodle", "corn tortilla", "almond bread", "tamari"
     )
 

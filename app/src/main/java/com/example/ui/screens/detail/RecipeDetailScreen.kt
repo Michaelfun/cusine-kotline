@@ -230,12 +230,14 @@ fun RecipeDetailScreen(
                             )
                             QuietMetric(
                                 icon = Icons.Outlined.LocalFireDepartment,
-                                label = "${recipe.calories} kcal"
+                                label = "est. ${recipe.calories} kcal"
                             )
-                            QuietMetric(
-                                icon = Icons.Outlined.StarOutline,
-                                label = String.format(Locale.US, "%.1f", recipe.rating)
-                            )
+                            if (recipe.rating > 0f) {
+                                QuietMetric(
+                                    icon = Icons.Outlined.StarOutline,
+                                    label = String.format(Locale.US, "%.1f", recipe.rating)
+                                )
+                            }
                         }
 
                         Row(
@@ -713,19 +715,24 @@ private fun CookModeSection(
 @Composable
 private fun NutritionSection(recipe: Recipe) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = "Estimated nutrition per serving",
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            color = TextSecondary
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            NutritionBentoTile("Calories", "${recipe.calories}", "kcal", AccentAmber, Modifier.weight(1f))
-            NutritionBentoTile("Protein", recipe.protein, "per serving", TextPrimary, Modifier.weight(1f))
+            NutritionBentoTile("Calories", "~${recipe.calories}", "est. kcal", AccentAmber, Modifier.weight(1f))
+            NutritionBentoTile("Protein", recipe.protein, "est. per serving", TextPrimary, Modifier.weight(1f))
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            NutritionBentoTile("Carbs", recipe.carbs, "energy", TextPrimary, Modifier.weight(1f))
-            NutritionBentoTile("Fats", recipe.fat, "balance", TextPrimary, Modifier.weight(1f))
+            NutritionBentoTile("Carbs", recipe.carbs, "est. per serving", TextPrimary, Modifier.weight(1f))
+            NutritionBentoTile("Fats", recipe.fat, "est. per serving", TextPrimary, Modifier.weight(1f))
         }
     }
 }
