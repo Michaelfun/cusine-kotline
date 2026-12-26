@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
         CookedHistoryEntity::class,
         ChatMessageEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class CuisineDatabase : RoomDatabase() {
@@ -38,6 +38,22 @@ abstract class CuisineDatabase : RoomDatabase() {
             "tomato-egg-stir-fry",
             "mediterranean-chickpea-salad",
             "shorbat-adas"
+        )
+
+        val PHASE_5B_BATCH_2_IDS = setOf(
+            "chipsi-mayai",
+            "vitumbua",
+            "ndizi-nyama",
+            "mchicha-na-karanga",
+            "chana-masala",
+            "egg-fried-rice",
+            "black-bean-tacos",
+            "spaghetti-aglio-e-olio"
+        )
+
+        val RECLASSIFIED_CUISINES = mapOf(
+            "wali-pilau" to "African",
+            "shakshuka" to "Middle Eastern"
         )
 
         /**
@@ -102,6 +118,62 @@ abstract class CuisineDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds Phase 5B Batch 2 recipes to existing v3 installs using INSERT OR IGNORE, and
+         * reclassifies Coconut Pilau Rice to African and Smoky Shakshuka to Middle Eastern,
+         * preserving saved flags, pantry items, cooking history, and chat messages.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                SeedRecipes.all()
+                    .filter { it.id in PHASE_5B_BATCH_2_IDS }
+                    .forEach { recipe ->
+                        insertRecipeOrIgnore(db, recipe)
+                    }
+                RECLASSIFIED_CUISINES.forEach { (id, cuisine) ->
+                    db.execSQL(
+                        "UPDATE recipes SET cuisine = ? WHERE id = ?",
+                        arrayOf<Any>(cuisine, id)
+                    )
+                }
+            }
+        }
+
+        private fun insertRecipeOrIgnore(db: SupportSQLiteDatabase, recipe: RecipeEntity) {
+            db.execSQL(
+                """
+                INSERT OR IGNORE INTO recipes (
+                    id, title, description, cuisine, regionTag, difficulty,
+                    cookTimeMinutes, calories, rating, protein, carbs, fat,
+                    imageKey, isFeatured, isTrending, badgeText,
+                    dietaryTagsJson, ingredientsJson, stepsJson, isSaved
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """.trimIndent(),
+                arrayOf<Any?>(
+                    recipe.id,
+                    recipe.title,
+                    recipe.description,
+                    recipe.cuisine,
+                    recipe.regionTag,
+                    recipe.difficulty,
+                    recipe.cookTimeMinutes,
+                    recipe.calories,
+                    recipe.rating,
+                    recipe.protein,
+                    recipe.carbs,
+                    recipe.fat,
+                    recipe.imageKey,
+                    if (recipe.isFeatured) 1 else 0,
+                    if (recipe.isTrending) 1 else 0,
+                    recipe.badgeText,
+                    recipe.dietaryTagsJson,
+                    recipe.ingredientsJson,
+                    recipe.stepsJson,
+                    if (recipe.isSaved) 1 else 0
+                )
+            )
+        }
+
         fun getInstance(context: Context): CuisineDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: buildDatabase(context).also { INSTANCE = it }
@@ -114,7 +186,7 @@ abstract class CuisineDatabase : RoomDatabase() {
                 CuisineDatabase::class.java,
                 "cuisine_offline.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)

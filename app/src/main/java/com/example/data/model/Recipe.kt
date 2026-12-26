@@ -124,6 +124,14 @@ fun resolveRecipeImage(imageKey: String): Int = when (imageKey) {
     "tomato_egg_stir_fry" -> R.drawable.img_tomato_egg_stir_fry
     "mediterranean_chickpea_salad" -> R.drawable.img_mediterranean_chickpea_salad
     "shorbat_adas" -> R.drawable.img_shorbat_adas
+    "chipsi_mayai" -> R.drawable.img_chipsi_mayai
+    "vitumbua" -> R.drawable.img_vitumbua
+    "ndizi_nyama" -> R.drawable.img_ndizi_nyama
+    "mchicha_na_karanga" -> R.drawable.img_mchicha_na_karanga
+    "chana_masala" -> R.drawable.img_chana_masala
+    "egg_fried_rice" -> R.drawable.img_egg_fried_rice
+    "black_bean_tacos" -> R.drawable.img_black_bean_tacos
+    "spaghetti_aglio_e_olio" -> R.drawable.img_spaghetti_aglio_e_olio
     "hero_welcome" -> R.drawable.img_hero_welcome
     else -> R.drawable.img_tuscan_pasta
 }

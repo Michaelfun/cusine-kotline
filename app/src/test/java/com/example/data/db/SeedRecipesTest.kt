@@ -26,8 +26,8 @@ class SeedRecipesTest {
             val steps = json.decodeFromString<List<SerializedStep>>(entity.stepsJson)
 
             ingredients.forEach { ing ->
-                val sanitizedName = ing.name.replace(Regex("coconut\\s+milk", RegexOption.IGNORE_CASE), "")
-                val sanitizedNorm = ing.normalizedName.replace(Regex("coconut\\s+milk", RegexOption.IGNORE_CASE), "")
+                val sanitizedName = sanitizeAllowedVeganPhrases(ing.name)
+                val sanitizedNorm = sanitizeAllowedVeganPhrases(ing.normalizedName)
                 assertFalse(
                     "Vegan recipe '${entity.id}' has non-vegan ingredient name: '${ing.name}'",
                     nonVeganTokenRegex.containsMatchIn(sanitizedName)
@@ -39,20 +39,24 @@ class SeedRecipesTest {
             }
 
             steps.forEach { step ->
-                val sanitizedStep = step.instruction.replace(Regex("coconut\\s+milk", RegexOption.IGNORE_CASE), "")
+                val sanitizedStep = sanitizeAllowedVeganPhrases(step.instruction)
                 assertFalse(
                     "Vegan recipe '${entity.id}' step ${step.order} mentions non-vegan ingredient: '${step.instruction}'",
                     nonVeganTokenRegex.containsMatchIn(sanitizedStep)
                 )
             }
 
-            val sanitizedDesc = entity.description.replace(Regex("coconut\\s+milk", RegexOption.IGNORE_CASE), "")
+            val sanitizedDesc = sanitizeAllowedVeganPhrases(entity.description)
             assertFalse(
                 "Vegan recipe '${entity.id}' description mentions non-vegan ingredient: '${entity.description}'",
                 nonVeganTokenRegex.containsMatchIn(sanitizedDesc)
             )
         }
     }
+
+    private fun sanitizeAllowedVeganPhrases(text: String): String = text
+        .replace(Regex("coconut\\s+milk", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("egg[-\\s]free", RegexOption.IGNORE_CASE), "")
 
     @Test
     fun chapatiAndUgaliRosti_useOilOnly() {
@@ -91,8 +95,8 @@ class SeedRecipesTest {
     @Test
     fun phase5bBatch1Recipes_matchApprovedDetailsAndHaveNoInventedRatings() {
         val all = SeedRecipes.all()
-        assertEquals(21, all.size)
-        assertEquals(21, all.map { it.id }.toSet().size)
+        assertEquals(29, all.size)
+        assertEquals(29, all.map { it.id }.toSet().size)
 
         val byId = all.associateBy { it.id }
         val batchIds = CuisineDatabase.PHASE_5B_BATCH_1_IDS
@@ -221,5 +225,205 @@ class SeedRecipesTest {
         assertEquals(setOf("tomato", "onion"), pantryItems)
         assertEquals(listOf("ugali-choma"), cookedHistory)
         assertEquals(listOf("welcome-1"), chatMessages)
+    }
+
+    @Test
+    fun phase5bBatch2Recipes_matchMarkdownSpecAndReclassifyExistingCuisines() {
+        val byId = SeedRecipes.all().associateBy { it.id }
+
+        // Reclassified existing recipes
+        assertEquals("African", requireNotNull(byId["wali-pilau"]).cuisine)
+        assertEquals("Middle Eastern", requireNotNull(byId["shakshuka"]).cuisine)
+
+        data class ExpectedSpec(
+            val id: String,
+            val cuisine: String,
+            val minutes: Int,
+            val difficulty: String,
+            val calories: Int,
+            val protein: String,
+            val carbs: String,
+            val fat: String,
+            val tags: List<String>
+        )
+
+        val expected = listOf(
+            ExpectedSpec("chipsi-mayai", "African", 35, "Easy", 530, "18g", "46g", "31g", listOf("Vegetarian", "Halal", "Gluten-Free")),
+            ExpectedSpec("vitumbua", "African", 105, "Medium", 395, "6g", "62g", "14g", listOf("Vegan", "Vegetarian", "Halal", "Gluten-Free")),
+            ExpectedSpec("ndizi-nyama", "African", 110, "Medium", 620, "31g", "55g", "32g", listOf("Halal", "Gluten-Free")),
+            ExpectedSpec("mchicha-na-karanga", "African", 20, "Easy", 205, "9g", "11g", "15g", listOf("Vegan", "Vegetarian", "Halal", "Gluten-Free")),
+            ExpectedSpec("chana-masala", "Indian", 35, "Easy", 290, "13g", "40g", "10g", listOf("Vegan", "Vegetarian", "Halal", "Gluten-Free")),
+            ExpectedSpec("egg-fried-rice", "Chinese", 15, "Easy", 470, "14g", "67g", "16g", listOf("Vegetarian", "Halal", "Gluten-Free")),
+            ExpectedSpec("black-bean-tacos", "Mexican", 25, "Easy", 450, "16g", "66g", "16g", listOf("Vegan", "Vegetarian", "Halal", "Gluten-Free")),
+            ExpectedSpec("spaghetti-aglio-e-olio", "Italian", 20, "Easy", 540, "14g", "75g", "21g", listOf("Vegan", "Vegetarian", "Halal"))
+        )
+
+        assertEquals(CuisineDatabase.PHASE_5B_BATCH_2_IDS, expected.map { it.id }.toSet())
+
+        expected.forEach { spec ->
+            val recipe = requireNotNull(byId[spec.id]) { "Missing Batch 2 recipe: ${spec.id}" }
+            assertEquals(spec.cuisine, recipe.cuisine)
+            assertEquals(spec.minutes, recipe.cookTimeMinutes)
+            assertEquals(spec.difficulty, recipe.difficulty)
+            assertEquals(spec.calories, recipe.calories)
+            assertEquals(0f, recipe.rating, 0f)
+            assertEquals(spec.protein, recipe.protein)
+            assertEquals(spec.carbs, recipe.carbs)
+            assertEquals(spec.fat, recipe.fat)
+            assertEquals(spec.tags, json.decodeFromString<List<String>>(recipe.dietaryTagsJson))
+            assertTrue("Recipe '${spec.id}' must state servings", recipe.description.contains("Serves "))
+            val steps = json.decodeFromString<List<SerializedStep>>(recipe.stepsJson)
+            assertEquals(spec.minutes, steps.sumOf { it.timeMinutes })
+        }
+
+        // Required notes and allergen/safety callouts
+        assertTrue(requireNotNull(byId["chipsi-mayai"]).description.contains("shared oil may contain gluten", ignoreCase = true))
+        assertTrue(requireNotNull(byId["vitumbua"]).description.contains("overnight soak", ignoreCase = true))
+        assertTrue(requireNotNull(byId["mchicha-na-karanga"]).description.contains("Allergen: contains peanuts", ignoreCase = true))
+        assertTrue(requireNotNull(byId["chana-masala"]).description.contains("Check spice labels for gluten", ignoreCase = true))
+        assertTrue(requireNotNull(byId["egg-fried-rice"]).description.contains("refrigerate cooked rice within 1 hour and use it within a day", ignoreCase = true))
+    }
+
+    @Test
+    fun phase5bBatch2DietaryTags_matchIngredientRules() {
+        val meatSeafoodRegex = Regex("""\b(beef|pork|bacon|ham|chicken|lamb|goat|fish|tilapia|shrimp|prawn|liver|tripe|oxtail|dagaa|omena)\b""", RegexOption.IGNORE_CASE)
+        val halalForbiddenRegex = Regex("""\b(pork|bacon|ham|lard|gelatin|gelatine|wine|beer|rum|vodka|whiskey|brandy|mirin|sake|alcohol)\b""", RegexOption.IGNORE_CASE)
+        val glutenForbiddenRegex = Regex("""\b(wheat|barley|rye|spelt|semolina|couscous|bulgur|spaghetti|pasta|bread|flour|soy\s+sauce|tortilla|tortillas|mandazi|chapati|naan|roti)\b""", RegexOption.IGNORE_CASE)
+
+        val byId = SeedRecipes.all().associateBy { it.id }
+
+        CuisineDatabase.PHASE_5B_BATCH_2_IDS.forEach { id ->
+            val recipe = requireNotNull(byId[id])
+            val tags = json.decodeFromString<List<String>>(recipe.dietaryTagsJson).toSet()
+            val ingredients = json.decodeFromString<List<SerializedIngredient>>(recipe.ingredientsJson)
+            val ingText = ingredients.joinToString(" | ") { it.name }
+
+            if ("Vegan" in tags) {
+                val safeVeganText = sanitizeAllowedVeganPhrases(ingText)
+                assertFalse("Vegan '$id' has dairy/egg/honey: $ingText", nonVeganTokenRegex.containsMatchIn(safeVeganText))
+                assertFalse("Vegan '$id' has meat/seafood: $ingText", meatSeafoodRegex.containsMatchIn(ingText))
+            }
+            if ("Vegetarian" in tags) {
+                assertFalse("Vegetarian '$id' has meat/seafood: $ingText", meatSeafoodRegex.containsMatchIn(ingText))
+            }
+            if ("Halal" in tags) {
+                assertFalse("Halal '$id' has forbidden term: $ingText", halalForbiddenRegex.containsMatchIn(ingText))
+            }
+            if ("Gluten-Free" in tags) {
+                val safeGfText = ingText
+                    .replace(Regex("gluten[-\\s]free,?\\s*(halal\\s+)?soy\\s+sauce", RegexOption.IGNORE_CASE), "")
+                    .replace(Regex("100%\\s+corn\\s+tortillas?", RegexOption.IGNORE_CASE), "")
+                    .replace(Regex("corn\\s+tortillas?", RegexOption.IGNORE_CASE), "")
+                assertFalse("Gluten-Free '$id' has gluten ingredient: $ingText", glutenForbiddenRegex.containsMatchIn(safeGfText))
+            }
+        }
+
+        // Explicit negative assertions for non-qualifying dishes
+        val spaghettiTags = json.decodeFromString<List<String>>(requireNotNull(byId["spaghetti-aglio-e-olio"]).dietaryTagsJson)
+        assertFalse(spaghettiTags.contains("Gluten-Free"))
+
+        val chipsiTags = json.decodeFromString<List<String>>(requireNotNull(byId["chipsi-mayai"]).dietaryTagsJson)
+        assertFalse(chipsiTags.contains("Vegan"))
+
+        val friedRiceTags = json.decodeFromString<List<String>>(requireNotNull(byId["egg-fried-rice"]).dietaryTagsJson)
+        assertFalse(friedRiceTags.contains("Vegan"))
+
+        val ndiziTags = json.decodeFromString<List<String>>(requireNotNull(byId["ndizi-nyama"]).dietaryTagsJson)
+        assertFalse(ndiziTags.contains("Vegetarian"))
+        assertFalse(ndiziTags.contains("Vegan"))
+
+        // Safe phrase check for egg-free
+        assertFalse(nonVeganTokenRegex.containsMatchIn(sanitizeAllowedVeganPhrases("Spaghetti (egg-free)")))
+        assertTrue(nonVeganTokenRegex.containsMatchIn(sanitizeAllowedVeganPhrases("Eggs")))
+    }
+
+    @Test
+    fun migration3To4_insertsBatch2AndReclassifiesTwoCuisines_preservingExistingUserData() {
+        assertEquals(3, CuisineDatabase.MIGRATION_3_4.startVersion)
+        assertEquals(4, CuisineDatabase.MIGRATION_3_4.endVersion)
+
+        data class RowState(val cuisine: String, val isSaved: Boolean)
+
+        val recipeRows = mutableMapOf(
+            "ugali-choma" to RowState("African", true),
+            "wali-pilau" to RowState("Indian", true),
+            "shakshuka" to RowState("Mexican", true),
+            "chipsi-mayai" to RowState("African", true) // pre-existing row must not be overwritten
+        )
+        val pantryItems = mutableSetOf("garlic", "rice")
+        val cookedHistory = mutableListOf("wali-pilau")
+        val chatMessages = mutableListOf("msg-1")
+
+        val insertCalls = mutableListOf<Pair<String, Array<Any?>>>()
+        val updateCalls = mutableListOf<Pair<String, Array<Any?>>>()
+
+        val fakeDb = Proxy.newProxyInstance(
+            SupportSQLiteDatabase::class.java.classLoader,
+            arrayOf(SupportSQLiteDatabase::class.java)
+        ) { _, method, args ->
+            if (method.name == "execSQL" && args != null && args.size == 2) {
+                val sql = args[0] as String
+                @Suppress("UNCHECKED_CAST")
+                val bindArgs = args[1] as Array<Any?>
+                val normalizedSql = sql.replace(Regex("\\s+"), " ").trim().uppercase()
+
+                assertFalse("Must not delete data", normalizedSql.contains("DELETE"))
+                assertFalse("Must not drop tables", normalizedSql.contains("DROP"))
+                assertFalse("Must not replace rows", normalizedSql.contains("REPLACE"))
+
+                when {
+                    normalizedSql.startsWith("INSERT OR IGNORE INTO RECIPES") -> {
+                        insertCalls.add(sql to bindArgs)
+                        val id = bindArgs[0] as String
+                        val cuisine = bindArgs[3] as String
+                        val isSaved = (bindArgs[19] as Int) == 1
+                        recipeRows.putIfAbsent(id, RowState(cuisine, isSaved))
+                    }
+                    normalizedSql == "UPDATE RECIPES SET CUISINE = ? WHERE ID = ?" -> {
+                        updateCalls.add(sql to bindArgs)
+                        val newCuisine = bindArgs[0] as String
+                        val id = bindArgs[1] as String
+                        val existing = recipeRows[id]
+                        if (existing != null) {
+                            recipeRows[id] = existing.copy(cuisine = newCuisine)
+                        }
+                    }
+                    else -> error("Unexpected SQL in MIGRATION_3_4: $normalizedSql")
+                }
+                null
+            } else {
+                error("Unexpected DB call during MIGRATION_3_4: ${method.name}")
+            }
+        } as SupportSQLiteDatabase
+
+        CuisineDatabase.MIGRATION_3_4.migrate(fakeDb)
+
+        // Exactly 8 new recipes inserted, each with 20 placeholders, rating 0f, isSaved 0.
+        assertEquals(8, insertCalls.size)
+        assertEquals(CuisineDatabase.PHASE_5B_BATCH_2_IDS, insertCalls.map { it.second[0] as String }.toSet())
+        insertCalls.forEach { (sql, bindArgs) ->
+            assertEquals(20, sql.count { it == '?' })
+            assertEquals(20, bindArgs.size)
+            assertEquals(0f, bindArgs[8] as Float, 0f)
+            assertEquals(0, bindArgs[19] as Int)
+        }
+
+        // Exactly 2 cuisine updates, touching only cuisine column.
+        assertEquals(2, updateCalls.size)
+        assertEquals(
+            mapOf("wali-pilau" to "African", "shakshuka" to "Middle Eastern"),
+            updateCalls.associate { (it.second[1] as String) to (it.second[0] as String) }
+        )
+
+        // Existing saved flags and tables preserved; cuisines updated.
+        assertEquals(RowState("African", true), recipeRows["ugali-choma"])
+        assertEquals(RowState("African", true), recipeRows["wali-pilau"])
+        assertEquals(RowState("Middle Eastern", true), recipeRows["shakshuka"])
+        assertEquals(RowState("African", true), recipeRows["chipsi-mayai"]) // preserved
+        assertEquals(RowState("Italian", false), recipeRows["spaghetti-aglio-e-olio"])
+        assertEquals(11, recipeRows.size) // 3 existing + 7 new (chipsi-mayai already existed)
+        assertEquals(setOf("garlic", "rice"), pantryItems)
+        assertEquals(listOf("wali-pilau"), cookedHistory)
+        assertEquals(listOf("msg-1"), chatMessages)
     }
 }
