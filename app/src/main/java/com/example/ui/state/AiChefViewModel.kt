@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.ai.AiChefErrorMapper
 import com.example.data.ai.AiRecipeError
-import com.example.data.ai.AiRecipeResult
+import com.example.data.ai.AiRecipeRequestController
 import com.example.data.ai.AiRecipeUiState
 import com.example.data.model.ChatMessage
 import com.example.data.prefs.UserPrefsRepository
@@ -39,8 +39,8 @@ class AiChefViewModel(
     private val _uiState = MutableStateFlow(AiChefUiState())
     val uiState: StateFlow<AiChefUiState> = _uiState.asStateFlow()
 
-    private val _aiRecipeState = MutableStateFlow<AiRecipeUiState>(AiRecipeUiState.Idle)
-    val aiRecipeState: StateFlow<AiRecipeUiState> = _aiRecipeState.asStateFlow()
+    private val recipeRequestController = AiRecipeRequestController()
+    val aiRecipeState: StateFlow<AiRecipeUiState> = recipeRequestController.state
 
     init {
         viewModelScope.launch {
@@ -93,42 +93,23 @@ class AiChefViewModel(
     }
 
     fun generatePantryRecipe(ingredients: List<String>) {
-        val cleaned = ingredients.map { it.trim() }.filter { it.isNotEmpty() }
-        if (cleaned.isEmpty() || _aiRecipeState.value is AiRecipeUiState.Loading) return
-
-        _aiRecipeState.value = AiRecipeUiState.Loading(cleaned)
-        viewModelScope.launch {
-            try {
-                val profile = prefsRepository.userProfile.first()
-                when (
-                    val result = aiChefRepository.generateStructuredRecipe(
-                        ingredients = cleaned,
-                        dietaryPreferences = profile.dietaryPreferences,
-                        favoriteCuisines = profile.favoriteCuisines,
-                        skillLevel = profile.skillLevel
-                    )
-                ) {
-                    is AiRecipeResult.Success -> {
-                        _aiRecipeState.value = AiRecipeUiState.Ready(result.recipe)
-                    }
-                    is AiRecipeResult.Failure -> {
-                        _aiRecipeState.value = AiRecipeUiState.Error(result.error, cleaned)
-                    }
-                }
-            } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "Structured recipe request timed out", e)
-                _aiRecipeState.value = AiRecipeUiState.Error(AiRecipeError.Timeout(), cleaned)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Structured recipe request failed", e)
-                _aiRecipeState.value = AiRecipeUiState.Error(AiChefErrorMapper.mapException(e), cleaned)
-            }
+        recipeRequestController.start(
+            scope = viewModelScope,
+            ingredients = ingredients,
+            onErrorLog = { e -> Log.e(TAG, "Structured recipe request failed", e) }
+        ) {
+            val profile = prefsRepository.userProfile.first()
+            aiChefRepository.generateStructuredRecipe(
+                ingredients = ingredients.map { it.trim() }.filter { it.isNotEmpty() },
+                dietaryPreferences = profile.dietaryPreferences,
+                favoriteCuisines = profile.favoriteCuisines,
+                skillLevel = profile.skillLevel
+            )
         }
     }
 
     fun clearAiRecipe() {
-        _aiRecipeState.value = AiRecipeUiState.Idle
+        recipeRequestController.cancel()
     }
 
     fun sendMessage(rawText: String, isRetry: Boolean = false) {

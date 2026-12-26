@@ -1,6 +1,9 @@
 package com.example.data.ai
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.SocketTimeoutException
@@ -46,6 +49,21 @@ class AiRecipeValidatorTest {
         }
     """.trimIndent()
 
+    private fun assertRejectedBy(filter: String, ingredientName: String) {
+        val json = validJson(
+            ingredients = """[{"name": "$ingredientName", "quantity": "1 cup", "optional": false}]"""
+        )
+        val res = AiRecipeValidator.parseAndValidate(json, setOf(filter))
+        assertTrue(
+            "Expected $filter to reject '$ingredientName' but got $res",
+            res is AiRecipeResult.Failure && res.error is AiRecipeError.DietaryConflict
+        )
+        assertEquals(
+            filter,
+            ((res as AiRecipeResult.Failure).error as AiRecipeError.DietaryConflict).filterName
+        )
+    }
+
     // --- Section 5 Structure Validation ---
 
     @Test
@@ -89,107 +107,159 @@ class AiRecipeValidatorTest {
         }
     }
 
-    // --- Strict Dietary Conflict Rejection ---
+    // --- Required dietaryTags Check ---
 
     @Test
-    fun parseAndValidate_veganRejectsDairyEggsHoneyAndMeat_inIngredientsOrSteps() {
-        val butterIng = validJson(
-            ingredients = """[{"name": "Unsalted butter", "quantity": "2 tbsp", "optional": false}]"""
+    fun parseAndValidate_rejectsWhenDietaryTagsMissAnySelectedStrictFilter() {
+        val missingGlutenFree = validJson(dietaryTags = """["Vegan", "Halal"]""")
+        val res = AiRecipeValidator.parseAndValidate(
+            rawJson = missingGlutenFree,
+            dietaryPreferences = setOf("Vegan", "Gluten-Free")
         )
-        val eggStep = validJson(
-            steps = """[{"order": 1, "instruction": "Crack in an egg and stir.", "minutes": 3}]"""
-        )
-        val honeyIng = validJson(
-            ingredients = """[{"name": "Wildflower honey", "quantity": "1 tbsp", "optional": false}]"""
-        )
+        assertTrue(res is AiRecipeResult.Failure && res.error is AiRecipeError.DietaryConflict)
+        val error = (res as AiRecipeResult.Failure).error as AiRecipeError.DietaryConflict
+        assertEquals("Gluten-Free", error.filterName)
+        assertTrue(error.userMessage.contains("Gluten-Free"))
 
-        listOf(butterIng, eggStep, honeyIng).forEach { json ->
-            val res = AiRecipeValidator.parseAndValidate(json, setOf("Vegan"))
-            assertTrue(res is AiRecipeResult.Failure && res.error is AiRecipeError.DietaryConflict)
-            assertEquals("Vegan", ((res as AiRecipeResult.Failure).error as AiRecipeError.DietaryConflict).filterName)
+        val missingAll = validJson(dietaryTags = """[]""")
+        val halalRes = AiRecipeValidator.parseAndValidate(missingAll, setOf("Halal"))
+        assertTrue(halalRes is AiRecipeResult.Failure && halalRes.error is AiRecipeError.DietaryConflict)
+    }
+
+    // --- Expanded Singular & Plural Coverage ---
+
+    @Test
+    fun parseAndValidate_veganAndVegetarianRejectExpandedSingularAndPluralMeatSeafood() {
+        val terms = listOf(
+            "prawn", "prawns",
+            "sausage", "sausages",
+            "mussel", "mussels",
+            "meatball", "meatballs",
+            "venison",
+            "rabbit",
+            "anchovy", "anchovies",
+            "oyster", "oysters",
+            "oyster sauce",
+            "worcestershire sauce",
+            "beef broth",
+            "gelatin"
+        )
+        terms.forEach { term ->
+            assertRejectedBy("Vegan", term)
+            assertRejectedBy("Vegetarian", term)
         }
     }
 
     @Test
-    fun parseAndValidate_veganAllowsCoconutMilkPeanutButterAndEggplant() {
-        val safeVegan = validJson(
-            title = "Coconut Eggplant Curry",
-            ingredients = """
-                [
-                  {"name": "Eggplant, cubed", "quantity": "1 large", "optional": false},
-                  {"name": "Thick coconut milk", "quantity": "1 cup", "optional": false},
-                  {"name": "Peanut butter", "quantity": "1 tbsp", "optional": true}
-                ]
-            """.trimIndent(),
-            steps = """[{"order": 1, "instruction": "Simmer eggplant in coconut milk and peanut butter.", "minutes": 15}]"""
+    fun parseAndValidate_veganRejectsExpandedDairyCheesesEggsAndHoney() {
+        val terms = listOf(
+            "egg", "eggs",
+            "butter",
+            "honey",
+            "paneer",
+            "ricotta",
+            "mascarpone",
+            "halloumi",
+            "brie",
+            "pecorino",
+            "kefir",
+            "aioli"
         )
-        val res = AiRecipeValidator.parseAndValidate(safeVegan, setOf("Vegan"))
-        assertTrue(res is AiRecipeResult.Success)
+        terms.forEach { term ->
+            assertRejectedBy("Vegan", term)
+        }
     }
 
     @Test
-    fun parseAndValidate_vegetarianRejectsMeatAndSeafood_allowsEggsAndCheese() {
-        val meat = validJson(
-            ingredients = """[{"name": "Chicken breast", "quantity": "300g", "optional": false}]"""
+    fun parseAndValidate_veganRejectsDairyEggsHoneyAndMeat_inStepsToo() {
+        val eggStep = validJson(
+            steps = """[{"order": 1, "instruction": "Crack in two eggs and stir.", "minutes": 3}]"""
         )
-        val fishSauce = validJson(
-            ingredients = """[{"name": "Fish sauce", "quantity": "1 tbsp", "optional": false}]"""
-        )
-        val eggsAndCheese = validJson(
-            ingredients = """
-                [
-                  {"name": "Eggs", "quantity": "2 large", "optional": false},
-                  {"name": "Feta cheese", "quantity": "50g", "optional": false}
-                ]
-            """.trimIndent()
-        )
-        assertTrue((AiRecipeValidator.parseAndValidate(meat, setOf("Vegetarian")) as AiRecipeResult.Failure).error is AiRecipeError.DietaryConflict)
-        assertTrue((AiRecipeValidator.parseAndValidate(fishSauce, setOf("Vegetarian")) as AiRecipeResult.Failure).error is AiRecipeError.DietaryConflict)
-        assertTrue(AiRecipeValidator.parseAndValidate(eggsAndCheese, setOf("Vegetarian")) is AiRecipeResult.Success)
+        val res = AiRecipeValidator.parseAndValidate(eggStep, setOf("Vegan"))
+        assertTrue(res is AiRecipeResult.Failure && res.error is AiRecipeError.DietaryConflict)
+        assertEquals("Vegan", ((res as AiRecipeResult.Failure).error as AiRecipeError.DietaryConflict).filterName)
     }
 
     @Test
-    fun parseAndValidate_halalRejectsPorkGelatinAndWine() {
-        val bacon = validJson(
-            ingredients = """[{"name": "Smoked bacon", "quantity": "4 strips", "optional": false}]"""
+    fun parseAndValidate_halalRejectsExpandedPorkAndAlcoholTerms() {
+        val terms = listOf(
+            "smoked bacon",
+            "gelatine",
+            "cognac",
+            "marsala",
+            "white wine",
+            "bourbon",
+            "prosecco",
+            "pork chops"
         )
+        terms.forEach { term ->
+            assertRejectedBy("Halal", term)
+        }
+
         val wineStep = validJson(
-            steps = """[{"order": 1, "instruction": "Deglaze the pan with white wine.", "minutes": 2}]"""
+            steps = """[{"order": 1, "instruction": "Deglaze with cognac for 1 minute.", "minutes": 1}]"""
         )
-        val halalOk = validJson(
-            ingredients = """[{"name": "Beef strips", "quantity": "400g", "optional": false}]"""
-        )
-        assertTrue((AiRecipeValidator.parseAndValidate(bacon, setOf("Halal")) as AiRecipeResult.Failure).error is AiRecipeError.DietaryConflict)
         assertTrue((AiRecipeValidator.parseAndValidate(wineStep, setOf("Halal")) as AiRecipeResult.Failure).error is AiRecipeError.DietaryConflict)
-        assertTrue(AiRecipeValidator.parseAndValidate(halalOk, setOf("Halal")) is AiRecipeResult.Success)
     }
 
     @Test
-    fun parseAndValidate_glutenFreeRejectsWheatAndSoySauce_allowsRiceFlourAndGfPasta() {
-        val wheatFlour = validJson(
-            ingredients = """[{"name": "All-purpose flour", "quantity": "1 cup", "optional": false}]"""
+    fun parseAndValidate_glutenFreeRejectsExpandedBreadsPastasNoodlesAndPastries() {
+        val terms = listOf(
+            "all-purpose flour",
+            "soy sauce",
+            "tortilla", "tortillas",
+            "chapati", "chapatis",
+            "roti", "rotis",
+            "baguette", "baguettes",
+            "bun", "buns",
+            "udon",
+            "ramen",
+            "lasagna",
+            "orzo",
+            "crouton", "croutons",
+            "cracker", "crackers",
+            "pastry", "pastries",
+            "panko",
+            "teriyaki sauce"
         )
-        val regularSoy = validJson(
-            ingredients = """[{"name": "Soy sauce", "quantity": "2 tbsp", "optional": false}]"""
-        )
-        val safeGf = validJson(
+        terms.forEach { term ->
+            assertRejectedBy("Gluten-Free", term)
+        }
+    }
+
+    // --- Safe Foods Allowed ---
+
+    @Test
+    fun parseAndValidate_allowsOysterMushroomsAndOtherSafePlantOrGfFoods() {
+        val oysterMushroomDish = validJson(
+            title = "Garlic Oyster Mushrooms",
             ingredients = """
                 [
-                  {"name": "Rice flour", "quantity": "1 cup", "optional": false},
+                  {"name": "Oyster mushrooms", "quantity": "300g", "optional": false},
+                  {"name": "King oyster mushroom, sliced", "quantity": "2 large", "optional": false},
+                  {"name": "Thick coconut milk", "quantity": "1 cup", "optional": false},
+                  {"name": "Peanut butter", "quantity": "1 tbsp", "optional": true},
+                  {"name": "Eggplant, cubed", "quantity": "1 medium", "optional": false},
+                  {"name": "Apple cider vinegar", "quantity": "1 tsp", "optional": false},
+                  {"name": "Cream of tartar", "quantity": "1/4 tsp", "optional": true},
                   {"name": "Gluten-free pasta", "quantity": "200g", "optional": false},
-                  {"name": "Gluten-free soy sauce", "quantity": "1 tbsp", "optional": false}
+                  {"name": "Gluten-free soy sauce", "quantity": "1 tbsp", "optional": false},
+                  {"name": "Rice flour", "quantity": "1 tbsp", "optional": true}
                 ]
             """.trimIndent(),
-            steps = """[{"order": 1, "instruction": "Boil gluten-free pasta and toss with gluten-free soy sauce.", "minutes": 10}]"""
+            steps = """[{"order": 1, "instruction": "Sauté oyster mushrooms with eggplant, coconut milk, and apple cider vinegar.", "minutes": 15}]"""
         )
-        assertTrue((AiRecipeValidator.parseAndValidate(wheatFlour, setOf("Gluten-Free")) as AiRecipeResult.Failure).error is AiRecipeError.DietaryConflict)
-        assertTrue((AiRecipeValidator.parseAndValidate(regularSoy, setOf("Gluten-Free")) as AiRecipeResult.Failure).error is AiRecipeError.DietaryConflict)
-        assertTrue(AiRecipeValidator.parseAndValidate(safeGf, setOf("Gluten-Free")) is AiRecipeResult.Success)
+        val res = AiRecipeValidator.parseAndValidate(
+            rawJson = oysterMushroomDish,
+            dietaryPreferences = setOf("Vegan", "Vegetarian", "Halal", "Gluten-Free")
+        )
+        assertTrue("Expected safe recipe to pass, got $res", res is AiRecipeResult.Success)
     }
 
     @Test
     fun parseAndValidate_ignoresUnknownLegacyDietaryValues() {
         val pastaWithButter = validJson(
+            dietaryTags = """[]""",
             ingredients = """
                 [
                   {"name": "Pasta", "quantity": "200g", "optional": false},
@@ -201,7 +271,26 @@ class AiRecipeValidatorTest {
         assertTrue(res is AiRecipeResult.Success)
     }
 
-    // --- Friendly Error Mapping ---
+    // --- Honest Wording & Friendly Error Mapping ---
+
+    @Test
+    fun errorMessages_neverClaimAiRecipesAreVerifiedOrGuaranteedSafe() {
+        val errors = listOf(
+            AiRecipeError.Offline(),
+            AiRecipeError.Timeout(),
+            AiRecipeError.QuotaExceeded(),
+            AiRecipeError.ServiceUnavailable(),
+            AiRecipeError.InvalidResponse(),
+            AiRecipeError.DietaryConflict("Vegan", "butter"),
+            AiRecipeError.Generic()
+        )
+        errors.forEach { err ->
+            val lower = err.userMessage.lowercase()
+            assertFalse("Unexpected 'verif' in '${err.userMessage}'", "verif" in lower)
+            assertFalse("Unexpected 'guarantee' in '${err.userMessage}'", "guarantee" in lower)
+            assertFalse("Unexpected 'safe' in '${err.userMessage}'", Regex("""\bsafe\b""").containsMatchIn(lower))
+        }
+    }
 
     @Test
     fun errorMapper_mapsOfflineTimeoutQuotaUnavailableAndInvalidReplies() {
@@ -211,5 +300,73 @@ class AiRecipeValidatorTest {
         assertTrue(AiChefErrorMapper.mapException(RuntimeException("HTTP 429 RESOURCE_EXHAUSTED")) is AiRecipeError.QuotaExceeded)
         assertTrue(AiChefErrorMapper.mapException(RuntimeException("503 Service Unavailable")) is AiRecipeError.ServiceUnavailable)
         assertTrue(AiChefErrorMapper.mapException(RuntimeException("empty response")) is AiRecipeError.InvalidResponse)
+    }
+
+    // --- Request Cancellation & Stale Reply Protection ---
+
+    @Test
+    fun requestController_cancelStopsLateReplyFromReopeningSheet() = runBlocking {
+        val controller = AiRecipeRequestController()
+        val firstGate = CompletableDeferred<AiRecipeResult>()
+        val sampleRecipe = (AiRecipeValidator.parseAndValidate(validJson(), emptySet()) as AiRecipeResult.Success).recipe
+
+        var wasCancelled = false
+        controller.start(scope = this, ingredients = listOf("tomato")) {
+            try {
+                firstGate.await()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                wasCancelled = true
+                throw e
+            }
+        }
+        assertTrue(controller.state.value is AiRecipeUiState.Loading)
+        kotlinx.coroutines.yield()
+
+        // User closes sheet while reply is actively in flight.
+        controller.cancel()
+        assertEquals(AiRecipeUiState.Idle, controller.state.value)
+
+        // Late reply completes — must not reopen sheet.
+        firstGate.complete(AiRecipeResult.Success(sampleRecipe))
+        kotlinx.coroutines.yield()
+
+        assertTrue("Expected in-flight job to be cancelled", wasCancelled)
+        assertEquals(AiRecipeUiState.Idle, controller.state.value)
+    }
+
+    @Test
+    fun requestController_newerRequestCancelsOldAndIgnoresStaleReply() = runBlocking {
+        val controller = AiRecipeRequestController()
+        val firstGate = CompletableDeferred<AiRecipeResult>()
+        val secondGate = CompletableDeferred<AiRecipeResult>()
+
+        val oldRecipe = (AiRecipeValidator.parseAndValidate(validJson(title = "Old Recipe"), emptySet()) as AiRecipeResult.Success).recipe
+        val newRecipe = (AiRecipeValidator.parseAndValidate(validJson(title = "New Recipe"), emptySet()) as AiRecipeResult.Success).recipe
+
+        var firstCancelled = false
+        controller.start(scope = this, ingredients = listOf("onion")) {
+            try {
+                firstGate.await()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                firstCancelled = true
+                throw e
+            }
+        }
+        kotlinx.coroutines.yield()
+        controller.start(scope = this, ingredients = listOf("garlic")) {
+            secondGate.await()
+        }
+        kotlinx.coroutines.yield()
+
+        // Complete newer request first.
+        secondGate.complete(AiRecipeResult.Success(newRecipe))
+        kotlinx.coroutines.yield()
+        assertTrue("Expected first request to be cancelled", firstCancelled)
+        assertEquals("New Recipe", (controller.state.value as AiRecipeUiState.Ready).recipe.title)
+
+        // Complete old request later — must NOT overwrite newer recipe.
+        firstGate.complete(AiRecipeResult.Success(oldRecipe))
+        kotlinx.coroutines.yield()
+        assertEquals("New Recipe", (controller.state.value as AiRecipeUiState.Ready).recipe.title)
     }
 }

@@ -59,13 +59,13 @@ sealed class AiRecipeError(open val userMessage: String) {
     ) : AiRecipeError(userMessage)
 
     data class InvalidResponse(
-        override val userMessage: String = "Chef AI sent back an incomplete recipe we couldn't verify. Please try again."
+        override val userMessage: String = "Chef AI sent back an incomplete recipe. Please try again."
     ) : AiRecipeError(userMessage)
 
     data class DietaryConflict(
         val filterName: String,
         val matchedTerm: String,
-        override val userMessage: String = "We hid that recipe because it mentioned \"$matchedTerm\", which conflicts with your $filterName setting. Try again or adjust your ingredients."
+        override val userMessage: String = "We hid that suggestion because it didn't match your $filterName setting ($matchedTerm). Try again or adjust your ingredients."
     ) : AiRecipeError(userMessage)
 
     data class Generic(

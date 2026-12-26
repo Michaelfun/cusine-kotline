@@ -104,7 +104,7 @@ private fun AiRecipeLoadingContent(ingredients: List<String>) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Using ${ingredients.joinToString(", ")} and checking your dietary settings.",
+            text = "Using ${ingredients.joinToString(", ")} with your dietary filters.",
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
             textAlign = TextAlign.Center
@@ -128,7 +128,7 @@ private fun AiRecipeErrorContent(
         is AiRecipeError.Timeout -> "Request timed out"
         is AiRecipeError.QuotaExceeded -> "Chef AI is busy"
         is AiRecipeError.ServiceUnavailable -> "Temporarily unavailable"
-        is AiRecipeError.InvalidResponse -> "Couldn't verify recipe"
+        is AiRecipeError.InvalidResponse -> "Incomplete recipe"
         is AiRecipeError.DietaryConflict -> "Blocked by dietary filter"
         is AiRecipeError.Generic -> "Couldn't generate recipe"
     }
@@ -294,7 +294,7 @@ private fun AiRecipeReadyContent(
                     .size(18.dp)
             )
             Text(
-                text = "AI-generated recipe — always check every ingredient label for allergens and dietary suitability before cooking.",
+                text = "AI-generated suggestion — not verified. Always check every ingredient label for allergens and dietary needs before cooking.",
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = 13.sp,
                     lineHeight = 18.sp
