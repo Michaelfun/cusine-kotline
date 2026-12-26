@@ -178,9 +178,15 @@ class RecipeMatcherTest {
         assertFalse(RecipeMatcher.ingredientsMatch("pepper", "bell pepper"))
         assertFalse(RecipeMatcher.ingredientsMatch("pepper", "red bell pepper"))
         assertFalse(RecipeMatcher.ingredientsMatch("oil", "sesame oil"))
+        assertFalse(RecipeMatcher.ingredientsMatch("potato", "sweet potato"))
+        assertFalse(RecipeMatcher.ingredientsMatch("cream", "ice cream"))
 
         // Specific compound queries and benign variety modifiers still match.
         assertTrue(RecipeMatcher.ingredientsMatch("tomato", "cherry tomato"))
+        assertTrue(RecipeMatcher.ingredientsMatch("sweet potato", "roasted sweet potato"))
+        assertTrue(RecipeMatcher.ingredientsMatch("potato", "baked potato"))
+        assertTrue(RecipeMatcher.ingredientsMatch("ice cream", "vanilla ice cream"))
+        assertTrue(RecipeMatcher.ingredientsMatch("cream", "heavy cream"))
         assertTrue(RecipeMatcher.ingredientsMatch("peanut butter", "crunchy peanut butter"))
         assertTrue(RecipeMatcher.ingredientsMatch("coconut milk", "thick coconut milk"))
         assertTrue(RecipeMatcher.ingredientsMatch("bell pepper", "red bell pepper"))

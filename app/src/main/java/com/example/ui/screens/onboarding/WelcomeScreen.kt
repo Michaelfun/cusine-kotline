@@ -211,18 +211,14 @@ fun WelcomeScreen(
                             .clip(CircleShape)
                             .background(AccentAmber)
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(4.dp)
-                            .clip(CircleShape)
-                            .background(AppBackground.copy(alpha = 0.45f))
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(4.dp)
-                            .clip(CircleShape)
-                            .background(AppBackground.copy(alpha = 0.45f))
-                    )
+                    repeat(4) {
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .clip(CircleShape)
+                                .background(AppBackground.copy(alpha = 0.45f))
+                        )
+                    }
                 }
 
                 TextButton(

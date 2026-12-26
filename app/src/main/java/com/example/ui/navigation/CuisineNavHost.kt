@@ -47,6 +47,9 @@ import com.example.ui.components.SharedPhotoCoordinator
 import com.example.ui.screens.aichef.AiChefScreen
 import com.example.ui.screens.detail.RecipeDetailScreen
 import com.example.ui.screens.home.HomeScreen
+import com.example.ui.screens.onboarding.AiChefDemoScreen
+import com.example.ui.screens.onboarding.DietaryPreferencesScreen
+import com.example.ui.screens.onboarding.FavoriteCuisinesScreen
 import com.example.ui.screens.onboarding.SkillLevelScreen
 import com.example.ui.screens.onboarding.WelcomeScreen
 import com.example.ui.screens.pantry.PantryScreen
@@ -62,6 +65,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object WelcomeRoute
 @Serializable data object SkillLevelRoute
+@Serializable data object FavoriteCuisinesRoute
+@Serializable data object DietaryPreferencesRoute
+@Serializable data object AiChefDemoRoute
 @Serializable data object HomeRoute
 @Serializable data object RecipesRoute
 @Serializable data object PantryRoute
@@ -206,13 +212,60 @@ fun CuisineNavHost(
                         ProvideAnimatedVisibilityScope(this) {
                             SkillLevelScreen(
                                 selectedLevel = userProfile.skillLevel,
-                                onSelectLevel = cuisineViewModel::selectSkillLevel,
-                                onContinue = {
+                                onContinue = { level ->
+                                    cuisineViewModel.selectSkillLevel(level)
+                                    navController.navigate(FavoriteCuisinesRoute)
+                                },
+                                onSkip = { navController.navigate(FavoriteCuisinesRoute) },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable<FavoriteCuisinesRoute> {
+                        ProvideAnimatedVisibilityScope(this) {
+                            FavoriteCuisinesScreen(
+                                savedCuisines = userProfile.favoriteCuisines,
+                                onContinue = { cuisines ->
+                                    cuisineViewModel.updateFavoriteCuisines(cuisines)
+                                    navController.navigate(DietaryPreferencesRoute)
+                                },
+                                onSkip = { navController.navigate(DietaryPreferencesRoute) },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable<DietaryPreferencesRoute> {
+                        ProvideAnimatedVisibilityScope(this) {
+                            DietaryPreferencesScreen(
+                                savedPreferences = userProfile.dietaryPreferences,
+                                onContinue = { tags ->
+                                    cuisineViewModel.updateDietaryPreferences(tags, showToast = false)
+                                    navController.navigate(AiChefDemoRoute)
+                                },
+                                onSkip = { navController.navigate(AiChefDemoRoute) },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable<AiChefDemoRoute> {
+                        ProvideAnimatedVisibilityScope(this) {
+                            AiChefDemoScreen(
+                                onFinish = {
                                     cuisineViewModel.completeOnboardingGuest()
                                     navController.navigate(HomeRoute) {
                                         popUpTo(0) { inclusive = true }
                                     }
-                                }
+                                },
+                                onSkip = {
+                                    cuisineViewModel.completeOnboardingGuest()
+                                    navController.navigate(HomeRoute) {
+                                        popUpTo(0) { inclusive = true }
+                                    }
+                                },
+                                onBack = { navController.popBackStack() }
                             )
                         }
                     }

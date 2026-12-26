@@ -70,7 +70,9 @@ object RecipeMatcher {
         "oil" to setOf(
             "sesame", "chili", "chilli", "truffle", "fish", "coconut",
             "peanut", "walnut", "avocado", "flax", "flaxseed", "mustard", "essential"
-        )
+        ),
+        "potato" to setOf("sweet"),
+        "cream" to setOf("ice")
     )
 
     /**

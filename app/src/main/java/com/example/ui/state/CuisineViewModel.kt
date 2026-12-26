@@ -152,10 +152,12 @@ class CuisineViewModel(
         }
     }
 
-    fun updateDietaryPreferences(tags: Set<String>) {
+    fun updateDietaryPreferences(tags: Set<String>, showToast: Boolean = true) {
         viewModelScope.launch {
             prefsRepository.updateDietaryPreferences(tags)
-            _toastMessage.value = "Dietary preferences saved."
+            if (showToast) {
+                _toastMessage.value = "Dietary preferences saved."
+            }
         }
     }
 
