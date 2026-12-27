@@ -210,10 +210,10 @@ fun RecipesScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = CuisineTokens.ScreenMargin)
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
                     .clip(RoundedCornerShape(CuisineTokens.RadiusInner))
                     .background(SheetSurface)
-                    .padding(start = 16.dp, end = 6.dp),
+                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -548,7 +548,7 @@ fun RecipesScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                             .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                             .background(CardSurface)
                             .bouncyClickable(pressedScale = 0.96f) {
@@ -556,7 +556,8 @@ fun RecipesScreen(
                                 tempDiff = null
                                 onUpdateFilters(null, null)
                                 showFilterSheet = false
-                            },
+                            }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -568,13 +569,14 @@ fun RecipesScreen(
                     Box(
                         modifier = Modifier
                             .weight(2f)
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                             .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                             .background(AccentAmber)
                             .bouncyClickable(pressedScale = 0.96f) {
                                 onUpdateFilters(tempMaxTime, tempDiff)
                                 showFilterSheet = false
-                            },
+                            }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(

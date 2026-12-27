@@ -44,6 +44,7 @@ import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.bouncyClickable
 import com.example.ui.components.softCard
 import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AccentText
 import com.example.ui.theme.AppBackground
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CuisineTokens
@@ -278,7 +279,7 @@ private fun DietaryOptionRow(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = if (isSelected) AccentAmber else TextPrimary
+                    color = if (isSelected) AccentText else TextPrimary
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(

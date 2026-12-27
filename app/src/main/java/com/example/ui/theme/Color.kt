@@ -14,8 +14,9 @@ val SeparatorWarm = Color(0xFFE3D8CA)          // Subtle warm divider hairline
 val TextPrimary = Color(0xFF241C18)            // Warm espresso primary text
 val TextSecondary = Color(0xFF6B5D54)          // Warm muted secondary text
 
-val AccentAmber = Color(0xFFC2461F)            // Terracotta signature accent
+val AccentAmber = Color(0xFFC2461F)            // Terracotta signature accent (fills & buttons; 5.01:1 with white)
 val AccentAmberDeep = Color(0xFFA33918)        // Pressed anchor
+val AccentText = AccentAmberDeep               // AA-safe accent text on light surfaces (5.02:1–6.22:1)
 val AccentAmberSoft = Color(0x1AC2461F)        // Subtle selected wash
 val OnAccent = Color(0xFFFFFFFF)               // White content on #C2461F
 

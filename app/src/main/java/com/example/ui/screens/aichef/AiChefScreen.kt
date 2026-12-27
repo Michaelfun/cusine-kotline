@@ -76,6 +76,7 @@ import com.example.ui.components.sharedRecipePhoto
 import com.example.ui.components.softCard
 import com.example.ui.state.AiChefUiState
 import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AccentText
 import com.example.ui.theme.AppBackground
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CuisineTokens
@@ -207,7 +208,7 @@ fun AiChefScreen(
                 Text(
                     text = if (uiState.isGenerating) "Thinking..." else "Cooking companion",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                    color = if (uiState.isGenerating) AccentAmber else TextSecondary
+                    color = if (uiState.isGenerating) AccentText else TextSecondary
                 )
             }
 
@@ -344,10 +345,10 @@ fun AiChefScreen(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                         .background(SheetSurface)
-                        .padding(horizontal = 18.dp),
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(

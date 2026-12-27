@@ -46,12 +46,12 @@ import com.example.data.model.CookedHistoryItem
 import com.example.data.model.Recipe
 import com.example.data.model.UserProfile
 import com.example.ui.components.MenuGridCard
-import com.example.ui.components.SkeletonBlock
 import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.YourSpecialsArc
 import com.example.ui.components.bouncyClickable
 import com.example.ui.components.softCard
 import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AccentText
 import com.example.ui.theme.AppBackground
 import com.example.ui.theme.BarTranslucent
 import com.example.ui.theme.CardSurface
@@ -124,11 +124,11 @@ fun HomeScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                             .clip(RoundedCornerShape(CuisineTokens.RadiusInner))
                             .background(SheetSurface)
                             .bouncyClickable(pressedScale = 0.98f, onClick = onOpenPantry)
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
                             .testTag("home_fridge_cta"),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -210,28 +210,51 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.Medium
                                 ),
-                                color = AccentAmber
+                                color = AccentText
                             )
                         }
                     }
 
                     if (menuItems.isEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(CuisineTokens.GridGap)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .softCard(
+                                    cornerRadius = CuisineTokens.RadiusCard,
+                                    fillColor = CardSurface,
+                                    elevation = CuisineTokens.ShadowCard
+                                )
+                                .padding(24.dp)
+                                .testTag("home_menu_empty"),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            SkeletonBlock(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(230.dp),
-                                cornerRadius = CuisineTokens.RadiusCard
+                            Text(
+                                text = "No matching recipes",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = TextPrimary
                             )
-                            SkeletonBlock(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(230.dp),
-                                cornerRadius = CuisineTokens.RadiusCard
+                            Text(
+                                text = "Try adjusting your dietary preferences in Settings to see more dishes.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
+                            Spacer(Modifier.height(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = CuisineTokens.TouchTargetMin)
+                                    .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                    .bouncyClickable(pressedScale = 0.96f) { onSeeAllCategory("All") }
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Open Recipes",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = AccentText
+                                )
+                            }
                         }
                     } else {
                         val rows = menuItems.chunked(2)

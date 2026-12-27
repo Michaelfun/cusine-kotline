@@ -22,7 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,7 +73,10 @@ fun OnboardingTopBar(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .height(4.dp),
+                .height(4.dp)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "Step ${stepIndex + 1} of $totalSteps"
+                },
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -116,10 +122,11 @@ fun OnboardingPrimaryButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
             .background(AccentAmber)
             .bouncyClickable(pressedScale = 0.97f, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 12.dp)
             .testTag(testTag),
         contentAlignment = Alignment.Center
     ) {

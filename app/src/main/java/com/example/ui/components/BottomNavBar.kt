@@ -11,6 +11,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,6 +59,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AccentAmber
@@ -361,7 +364,9 @@ fun CuisineBottomNavBar(
                         modifier = Modifier
                             .weight(1f)
                             .height(barHeight - 6.dp)
-                            .clickable(
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.Tab,
                                 interactionSource = interactionSource,
                                 indication = null,
                                 onClick = { onSelectTab(tab) }
@@ -376,7 +381,7 @@ fun CuisineBottomNavBar(
                         ) {
                             Icon(
                                 imageVector = tab.inactiveIcon,
-                                contentDescription = tab.label,
+                                contentDescription = null,
                                 tint = TextSecondary,
                                 modifier = Modifier
                                     .size(23.dp)
@@ -392,7 +397,8 @@ fun CuisineBottomNavBar(
                             ),
                             color = labelColor,
                             textAlign = TextAlign.Center,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

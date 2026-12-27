@@ -72,6 +72,7 @@ import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.bouncyClickable
 import com.example.ui.components.softCard
 import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AccentText
 import com.example.ui.theme.AppBackground
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CuisineTokens
@@ -185,7 +186,7 @@ fun PantryScreen(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.Medium
                                 ),
-                                color = AccentAmber
+                                color = AccentText
                             )
                         }
                     }
@@ -196,10 +197,10 @@ fun PantryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .clip(RoundedCornerShape(CuisineTokens.RadiusInner))
                         .background(SheetSurface)
-                        .padding(start = 16.dp, end = 4.dp),
+                        .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -295,7 +296,7 @@ fun PantryScreen(
                                         "${matchedRecipes.size} match${if (matchedRecipes.size == 1) "" else "es"}"
                                     },
                                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                    color = if (matchedRecipes.isEmpty()) TextSecondary else AccentAmber
+                                    color = if (matchedRecipes.isEmpty()) TextSecondary else AccentText
                                 )
                             }
                         }
@@ -500,12 +501,13 @@ fun PantryScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .heightIn(min = 54.dp)
                     .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                     .background(if (ingredients.isNotEmpty()) AccentAmber else SheetSurface)
                     .bouncyClickable(enabled = ingredients.isNotEmpty(), pressedScale = 0.97f) {
                         showResultsSheet = true
                     }
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
                     .testTag("pantry_cook_button"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -641,7 +643,7 @@ fun PantryScreen(
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Medium
                                         ),
-                                        color = AccentAmber
+                                        color = AccentText
                                     )
                                 }
                             }
@@ -684,7 +686,7 @@ fun PantryScreen(
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Medium
                                     ),
-                                    color = AccentAmber
+                                    color = AccentText
                                 )
                             }
                         }

@@ -411,10 +411,11 @@ fun RecipeDetailScreen(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .height(54.dp)
+                    .heightIn(min = 54.dp)
                     .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                     .background(SheetSurface)
                     .bouncyClickable(pressedScale = 0.96f) { onAskChefAi(recipe.title) }
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
                     .testTag("detail_ask_ai_button"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -439,10 +440,11 @@ fun RecipeDetailScreen(
             Row(
                 modifier = Modifier
                     .weight(1.45f)
-                    .height(54.dp)
+                    .heightIn(min = 54.dp)
                     .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                     .background(AccentAmber)
                     .bouncyClickable(pressedScale = 0.96f, onClick = onMarkCooked)
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
                     .testTag("detail_mark_cooked_button"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center

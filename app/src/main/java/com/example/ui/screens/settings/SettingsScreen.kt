@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
@@ -62,6 +64,7 @@ import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.bouncyClickable
 import com.example.ui.components.softCard
 import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AccentText
 import com.example.ui.theme.AppBackground
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CuisineTokens
@@ -237,13 +240,14 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .heightIn(min = 54.dp)
                             .softCard(
                                 cornerRadius = CuisineTokens.RadiusCard,
                                 fillColor = CardSurface,
                                 elevation = CuisineTokens.ShadowCard
                             )
                             .bouncyClickable(pressedScale = 0.97f, onClick = onReplaySetup)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
                             .testTag("settings_replay_setup_button"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
@@ -251,7 +255,7 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Logout,
                             contentDescription = null,
-                            tint = AccentAmber,
+                            tint = AccentText,
                             modifier = Modifier.size(19.dp)
                         )
                         Spacer(Modifier.width(10.dp))
@@ -261,7 +265,7 @@ fun SettingsScreen(
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = AccentAmber
+                            color = AccentText
                         )
                     }
                 }
@@ -287,7 +291,9 @@ fun SettingsScreen(
             onDismiss = { showProfileSheet = false }
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
@@ -316,13 +322,14 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                         .background(AccentAmber)
                         .bouncyClickable(pressedScale = 0.96f) {
                             onUpdateProfile(name, bio)
                             showProfileSheet = false
-                        },
+                        }
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -346,7 +353,9 @@ fun SettingsScreen(
             onDismiss = { showDietSheet = false }
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
@@ -386,13 +395,14 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                         .background(AccentAmber)
                         .bouncyClickable(pressedScale = 0.96f) {
                             onUpdateDietary(tempTags)
                             showDietSheet = false
-                        },
+                        }
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -410,7 +420,7 @@ fun SettingsScreen(
 
     if (activeDialog != null) {
         val (title, body) = when (activeDialog) {
-            "plan" -> "Guest Mode (Free)" to "Your recipes, pantry, cooking diary, and preferences stay on this device. No account is required."
+            "plan" -> "Guest Mode (Free)" to "Your recipes, pantry, cooking diary, and preferences are stored on this device with no account required. When you use Chef AI or generate an AI recipe from Pantry, your prompt and relevant preferences are sent to Google Gemini via Firebase AI Logic."
             "help" -> "Help & Support" to "Use Pantry to match dishes with ingredients you have on hand. Need a quick substitution while cooking? Tap Chef AI on any recipe."
             else -> "About Cuisine" to "Cuisine v2.4.0 — Native Kotlin & Jetpack Compose."
         }
@@ -421,7 +431,7 @@ fun SettingsScreen(
             text = { Text(body, color = TextSecondary) },
             confirmButton = {
                 TextButton(onClick = { activeDialog = null }) {
-                    Text("Done", color = AccentAmber, fontWeight = FontWeight.SemiBold)
+                    Text("Done", color = AccentText, fontWeight = FontWeight.SemiBold)
                 }
             }
         )

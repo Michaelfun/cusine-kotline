@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
         CookedHistoryEntity::class,
         ChatMessageEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class CuisineDatabase : RoomDatabase() {
@@ -139,6 +139,16 @@ abstract class CuisineDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Removes invented star ratings from existing v4 installs by resetting rating to 0,
+         * keeping saved flags, pantry items, cooking history, and chat messages intact.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("UPDATE recipes SET rating = 0")
+            }
+        }
+
         private fun insertRecipeOrIgnore(db: SupportSQLiteDatabase, recipe: RecipeEntity) {
             db.execSQL(
                 """
@@ -186,7 +196,7 @@ abstract class CuisineDatabase : RoomDatabase() {
                 CuisineDatabase::class.java,
                 "cuisine_offline.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)

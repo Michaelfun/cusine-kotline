@@ -426,4 +426,64 @@ class SeedRecipesTest {
         assertEquals(listOf("wali-pilau"), cookedHistory)
         assertEquals(listOf("msg-1"), chatMessages)
     }
+
+    @Test
+    fun allSeedRecipes_haveZeroRating() {
+        val all = SeedRecipes.all()
+        assertEquals(29, all.size)
+        all.forEach { recipe ->
+            assertEquals("Recipe '${recipe.id}' must have rating 0f", 0f, recipe.rating, 0f)
+        }
+    }
+
+    @Test
+    fun migration4To5_resetsRatingsToZero_preservingAllUserData() {
+        assertEquals(4, CuisineDatabase.MIGRATION_4_5.startVersion)
+        assertEquals(5, CuisineDatabase.MIGRATION_4_5.endVersion)
+
+        data class RowState(val rating: Float, val isSaved: Boolean, val title: String)
+
+        val recipeRows = mutableMapOf(
+            "ugali-choma" to RowState(5.0f, true, "Ugali & Nyama Choma"),
+            "chapati" to RowState(4.8f, true, "Chapati"),
+            "wali-pilau" to RowState(4.9f, false, "Coconut Pilau Rice"),
+            "githeri" to RowState(0f, true, "Githeri")
+        )
+        val pantryItems = mutableSetOf("tomato", "onion", "garlic")
+        val cookedHistory = mutableListOf("ugali-choma", "chapati")
+        val chatMessages = mutableListOf("msg-1", "msg-2")
+        val recordedSql = mutableListOf<String>()
+
+        val fakeDb = Proxy.newProxyInstance(
+            SupportSQLiteDatabase::class.java.classLoader,
+            arrayOf(SupportSQLiteDatabase::class.java)
+        ) { _, method, args ->
+            if (method.name == "execSQL" && args != null && args.size == 1) {
+                val sql = args[0] as String
+                val normalizedSql = sql.replace(Regex("\\s+"), " ").trim().uppercase()
+                recordedSql.add(normalizedSql)
+
+                assertFalse("Must not delete data", normalizedSql.contains("DELETE"))
+                assertFalse("Must not drop tables", normalizedSql.contains("DROP"))
+                assertFalse("Must not replace rows", normalizedSql.contains("REPLACE"))
+                assertEquals("UPDATE RECIPES SET RATING = 0", normalizedSql)
+
+                recipeRows.replaceAll { _, state -> state.copy(rating = 0f) }
+                null
+            } else {
+                error("Unexpected DB call during MIGRATION_4_5: ${method.name}")
+            }
+        } as SupportSQLiteDatabase
+
+        CuisineDatabase.MIGRATION_4_5.migrate(fakeDb)
+
+        assertEquals(listOf("UPDATE RECIPES SET RATING = 0"), recordedSql)
+        assertEquals(RowState(0f, true, "Ugali & Nyama Choma"), recipeRows["ugali-choma"])
+        assertEquals(RowState(0f, true, "Chapati"), recipeRows["chapati"])
+        assertEquals(RowState(0f, false, "Coconut Pilau Rice"), recipeRows["wali-pilau"])
+        assertEquals(RowState(0f, true, "Githeri"), recipeRows["githeri"])
+        assertEquals(setOf("tomato", "onion", "garlic"), pantryItems)
+        assertEquals(listOf("ugali-choma", "chapati"), cookedHistory)
+        assertEquals(listOf("msg-1", "msg-2"), chatMessages)
+    }
 }

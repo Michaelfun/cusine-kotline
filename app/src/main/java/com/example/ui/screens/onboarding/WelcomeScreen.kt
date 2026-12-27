@@ -33,8 +33,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,8 +84,8 @@ fun WelcomeScreen(
                 .background(
                     Brush.verticalGradient(
                         colorStops = arrayOf(
-                            0.0f to AppBackground.copy(alpha = 0.90f),
-                            0.14f to AppBackground.copy(alpha = 0.56f),
+                            0.0f to AppBackground.copy(alpha = 0.94f),
+                            0.14f to AppBackground.copy(alpha = 0.72f),
                             0.28f to Color.Transparent,
                             0.60f to Color.Transparent,
                             0.76f to Color(0xCC241C18),
@@ -117,6 +121,7 @@ fun WelcomeScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.Start
@@ -166,11 +171,11 @@ fun WelcomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
                         .background(AccentAmber)
                         .bouncyClickable(pressedScale = 0.97f, onClick = onNext)
-                        .padding(horizontal = 24.dp)
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
                         .testTag("welcome_next_button"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
@@ -201,6 +206,9 @@ fun WelcomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = "Step 1 of 5"
+                    },
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
