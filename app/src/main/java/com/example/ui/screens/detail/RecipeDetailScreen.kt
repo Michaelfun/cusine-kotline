@@ -1,5 +1,9 @@
 package com.example.ui.screens.detail
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -60,6 +64,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -104,7 +109,12 @@ fun RecipeDetailScreen(
     onMarkCooked: () -> Unit,
     onAskChefAi: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val reduceMotion = rememberReduceMotion()
+    var askedNotificationPermission by remember { mutableStateOf(false) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Timer keeps running and still alerts in-app even if denied. */ }
     val listState = rememberLazyListState()
     val parallaxOffset by remember {
         derivedStateOf {
@@ -131,9 +141,23 @@ fun RecipeDetailScreen(
     LaunchedEffect(timerRunning, remainingSeconds) {
         if (timerRunning && remainingSeconds > 0) {
             delay(1000L)
-            remainingSeconds -= 1
-        } else if (remainingSeconds == 0) {
-            timerRunning = false
+            val next = remainingSeconds - 1
+            if (next == 0) {
+                val step = recipe.steps.getOrNull(activeStepIndex)
+                val stepOrder = step?.order ?: (activeStepIndex + 1)
+                val stepTitle = step?.title ?: "Current step"
+                timerRunning = false
+                remainingSeconds = 0
+                completedSteps[activeStepIndex] = true
+                CookTimerNotifier.postTimerDoneNotification(
+                    context = context,
+                    recipeTitle = recipe.title,
+                    stepOrder = stepOrder,
+                    stepTitle = stepTitle
+                )
+            } else {
+                remainingSeconds = next
+            }
         }
     }
 
@@ -332,7 +356,16 @@ fun RecipeDetailScreen(
                                     completedSteps[idx] = !(completedSteps[idx] == true)
                                 },
                                 onToggleTimer = {
-                                    if (remainingSeconds == 0) remainingSeconds = totalStepSeconds
+                                    if (!timerRunning) {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                            !askedNotificationPermission &&
+                                            !CookTimerNotifier.hasNotificationPermission(context)
+                                        ) {
+                                            askedNotificationPermission = true
+                                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        }
+                                        if (remainingSeconds == 0) remainingSeconds = totalStepSeconds
+                                    }
                                     timerRunning = !timerRunning
                                 },
                                 onResetTimer = {
@@ -570,9 +603,13 @@ private fun CookModeSection(
                         )
                     }
                     Text(
-                        text = if (timerRunning) "Running" else "Ready",
+                        text = when {
+                            remainingSeconds == 0 -> "Time's up!"
+                            timerRunning -> "Running"
+                            else -> "Ready"
+                        },
                         style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                        color = if (timerRunning) SystemSuccess else TextSecondary
+                        color = if (timerRunning || remainingSeconds == 0) SystemSuccess else TextSecondary
                     )
                 }
 

@@ -37,7 +37,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Add
@@ -56,12 +55,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.ai.AiRecipeUiState
 import com.example.data.matching.PantryQuickAdd
 import com.example.data.matching.RecipeMatcher
@@ -613,7 +614,7 @@ fun PantryScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.AutoAwesome,
+                                    painter = painterResource(id = R.drawable.ic_chef_hat_outlined),
                                     contentDescription = null,
                                     tint = AccentAmber,
                                     modifier = Modifier.size(28.dp)
@@ -648,7 +649,7 @@ fun PantryScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.AutoAwesome,
+                                        painter = painterResource(id = R.drawable.ic_chef_hat_filled),
                                         contentDescription = null,
                                         tint = OnAccent,
                                         modifier = Modifier.size(18.dp)
@@ -711,7 +712,7 @@ fun PantryScreen(
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.AutoAwesome,
+                                    painter = painterResource(id = R.drawable.ic_chef_hat_outlined),
                                     contentDescription = null,
                                     tint = AccentAmber,
                                     modifier = Modifier.size(18.dp)

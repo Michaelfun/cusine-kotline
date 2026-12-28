@@ -7,6 +7,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -23,7 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,6 +52,7 @@ import com.example.ui.screens.aichef.AiChefScreen
 import com.example.ui.screens.detail.RecipeDetailScreen
 import com.example.ui.screens.home.HomeScreen
 import com.example.ui.screens.onboarding.AiChefDemoScreen
+import com.example.ui.screens.onboarding.CuisineLaunchOverlay
 import com.example.ui.screens.onboarding.DietaryPreferencesScreen
 import com.example.ui.screens.onboarding.FavoriteCuisinesScreen
 import com.example.ui.screens.onboarding.SkillLevelScreen
@@ -61,6 +66,7 @@ import com.example.ui.state.CuisineViewModel
 import com.example.ui.theme.AppBackground
 import com.example.ui.theme.CuisineTokens
 import com.example.ui.theme.rememberReduceMotion
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 
 @Serializable data object WelcomeRoute
@@ -102,20 +108,19 @@ fun CuisineNavHost(
     val aiUiState by aiChefViewModel.uiState.collectAsStateWithLifecycle()
     val aiRecipeState by aiChefViewModel.aiRecipeState.collectAsStateWithLifecycle()
 
-    // Wait for saved onboarding preference so Welcome never flashes for returning guests
-    val userProfile = loadedUserProfile
-    if (userProfile == null) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(AppBackground)
-        )
-        return
+    val reduceMotion = rememberReduceMotion()
+    var splashDone by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(reduceMotion) {
+        if (!splashDone) {
+            if (!reduceMotion) {
+                delay(1550L)
+            }
+            splashDone = true
+        }
     }
 
-    val startDestination: Any = remember {
-        if (userProfile.hasCompletedOnboarding) HomeRoute else WelcomeRoute
-    }
+    val userProfile = loadedUserProfile
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(toastMessage) {
@@ -149,12 +154,20 @@ fun CuisineNavHost(
         }
     }
 
-    val reduceMotion = rememberReduceMotion()
     val sharedPhotoCoordinator = remember { SharedPhotoCoordinator() }
     val entranceRegistry = remember { EntranceRegistry() }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        SharedTransitionLayout {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppBackground)
+    ) {
+        if (userProfile != null) {
+            val startDestination: Any = remember {
+                if (userProfile.hasCompletedOnboarding) HomeRoute else WelcomeRoute
+            }
+
+            SharedTransitionLayout {
             CompositionLocalProvider(
                 LocalSharedTransitionScope provides this,
                 LocalSharedPhotoCoordinator provides sharedPhotoCoordinator,
@@ -446,19 +459,37 @@ fun CuisineNavHost(
             }
         }
 
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = if (activeTab != null) 124.dp else 24.dp, start = 20.dp, end = 20.dp)
-        ) { data ->
-            Snackbar(
-                snackbarData = data,
-                containerColor = com.example.ui.theme.SheetSurface,
-                contentColor = com.example.ui.theme.TextPrimary,
-                actionColor = com.example.ui.theme.AccentAmber,
-                shape = RoundedCornerShape(18.dp)
-            )
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = if (activeTab != null) 124.dp else 24.dp, start = 20.dp, end = 20.dp)
+            ) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = com.example.ui.theme.SheetSurface,
+                    contentColor = com.example.ui.theme.TextPrimary,
+                    actionColor = com.example.ui.theme.AccentAmber,
+                    shape = RoundedCornerShape(18.dp)
+                )
+            }
+        }
+
+        // Single continuous animated cold-launch screen that crossfades into Home or Welcome
+        AnimatedVisibility(
+            visible = userProfile == null || !splashDone,
+            exit = if (reduceMotion) {
+                fadeOut(tween(150))
+            } else {
+                fadeOut(tween(420, easing = FastOutSlowInEasing)) +
+                    scaleOut(
+                        targetScale = 1.04f,
+                        animationSpec = tween(420, easing = FastOutSlowInEasing)
+                    )
+            },
+            modifier = Modifier.fillMaxSize()
+        ) {
+            CuisineLaunchOverlay()
         }
     }
 }
