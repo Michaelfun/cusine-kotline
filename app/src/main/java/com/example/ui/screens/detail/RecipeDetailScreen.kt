@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Public
@@ -421,7 +420,7 @@ fun RecipeDetailScreen(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
+                    painter = painterResource(id = com.example.R.drawable.ic_chef_hat_outlined),
                     contentDescription = null,
                     tint = AccentAmber,
                     modifier = Modifier.size(18.dp)

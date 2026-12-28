@@ -91,6 +91,7 @@ fun CuisineNavHost(
     val safeRecipes by cuisineViewModel.safeRecipes.collectAsStateWithLifecycle()
     val filteredRecipes by cuisineViewModel.filteredRecipes.collectAsStateWithLifecycle()
     val pantryItems by cuisineViewModel.pantryItems.collectAsStateWithLifecycle()
+    val customPantryIngredients by cuisineViewModel.customPantryIngredients.collectAsStateWithLifecycle()
     val pantryMatches by cuisineViewModel.pantryMatches.collectAsStateWithLifecycle()
     val savedRecipes by cuisineViewModel.savedRecipes.collectAsStateWithLifecycle()
     val cookedHistory by cuisineViewModel.cookedHistory.collectAsStateWithLifecycle()
@@ -295,10 +296,14 @@ fun CuisineNavHost(
                         ProvideAnimatedVisibilityScope(this) {
                             RecipesScreen(
                                 recipes = filteredRecipes,
+                                safeRecipeCount = safeRecipes.size,
+                                totalRecipeCount = recipes.size,
+                                activeDietaryPreferences = userProfile.dietaryPreferences,
                                 filters = filters,
                                 onSelectCategory = cuisineViewModel::selectExploreCategory,
                                 onSearchChange = cuisineViewModel::updateSearchQuery,
                                 onUpdateFilters = cuisineViewModel::updateFilterCriteria,
+                                onUpdateDietaryPreferences = cuisineViewModel::updateDietaryPreferences,
                                 onToggleLayout = cuisineViewModel::toggleExploreLayout,
                                 onOpenRecipe = { id -> navController.navigate(RecipeDetailRoute(id)) },
                                 onToggleSave = cuisineViewModel::toggleSaved
@@ -310,6 +315,7 @@ fun CuisineNavHost(
                         ProvideAnimatedVisibilityScope(this) {
                             PantryScreen(
                                 ingredients = pantryItems,
+                                customIngredients = customPantryIngredients,
                                 matchedRecipes = pantryMatches,
                                 aiRecipeState = aiRecipeState,
                                 onAddIngredient = cuisineViewModel::addPantryIngredient,

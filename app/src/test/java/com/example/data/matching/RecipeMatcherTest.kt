@@ -346,4 +346,50 @@ class RecipeMatcherTest {
         assertEquals(3, ranked[0].matchedIngredientsCount)
         assertEquals(2, ranked[1].matchedIngredientsCount)
     }
+
+    @Test
+    fun dietaryFilterSummary_showsRealCountsOnlyWhenStrictFiltersHideRecipes() {
+        assertEquals(
+            "Showing 11 of 29 · dietary filters on",
+            RecipeMatcher.dietaryFilterSummary(
+                safeCount = 11,
+                totalCount = 29,
+                dietaryPreferences = setOf("Vegan")
+            )
+        )
+        assertEquals(
+            "Showing 0 of 29 · dietary filters on",
+            RecipeMatcher.dietaryFilterSummary(
+                safeCount = 0,
+                totalCount = 29,
+                dietaryPreferences = setOf("Halal", "Vegan", "Gluten-Free")
+            )
+        )
+        // Hidden when all recipes pass
+        assertEquals(
+            null,
+            RecipeMatcher.dietaryFilterSummary(
+                safeCount = 29,
+                totalCount = 29,
+                dietaryPreferences = setOf("Halal")
+            )
+        )
+        // Hidden when no strict dietary filter is active (including nutrition goals & legacy tags)
+        assertEquals(
+            null,
+            RecipeMatcher.dietaryFilterSummary(
+                safeCount = 11,
+                totalCount = 29,
+                dietaryPreferences = setOf("Low Carb", "High Protein", "Gluten-tolerant")
+            )
+        )
+        assertEquals(
+            null,
+            RecipeMatcher.dietaryFilterSummary(
+                safeCount = 0,
+                totalCount = 0,
+                dietaryPreferences = setOf("Vegan")
+            )
+        )
+    }
 }

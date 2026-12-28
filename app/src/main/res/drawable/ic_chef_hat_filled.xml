@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Chef's hat crown -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M6.8,14.8C4.1,14.8 2.8,12.4 3.2,10.0C3.5,8.1 5.0,6.9 6.8,7.0C7.5,4.7 9.6,3.2 12.0,3.2C14.4,3.2 16.5,4.7 17.2,7.0C19.0,6.9 20.5,8.1 20.8,10.0C21.2,12.4 19.9,14.8 17.2,14.8Z" />
+    <!-- Chef's hat band -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M6.8,16.5L17.2,16.5L17.2,19.0C17.2,19.8 16.5,20.5 15.7,20.5L8.3,20.5C7.5,20.5 6.8,19.8 6.8,19.0Z" />
+</vector>

@@ -38,7 +38,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.rounded.ArrowOutward
 import androidx.compose.material.icons.rounded.Close
@@ -66,6 +65,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.ChatMessage
 import com.example.data.model.CuisineCatalogMeta
 import com.example.data.model.resolveRecipeImage
@@ -187,7 +187,7 @@ fun AiChefScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
+                    painter = painterResource(id = R.drawable.ic_chef_hat_filled),
                     contentDescription = null,
                     tint = OnAccent,
                     modifier = Modifier.size(20.dp)
@@ -252,7 +252,7 @@ fun AiChefScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
+                    painter = painterResource(id = R.drawable.ic_chef_hat_outlined),
                     contentDescription = null,
                     tint = AccentAmber,
                     modifier = Modifier.size(16.dp)
@@ -457,7 +457,7 @@ private fun ChatBubbleRow(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
+                    painter = painterResource(id = R.drawable.ic_chef_hat_filled),
                     contentDescription = null,
                     tint = AccentAmber,
                     modifier = Modifier.size(16.dp)

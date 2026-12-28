@@ -25,18 +25,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.annotation.DrawableRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Kitchen
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,14 +79,29 @@ import kotlinx.coroutines.launch
 enum class MainTab(
     val routeKey: String,
     val label: String,
-    val activeIcon: ImageVector,
-    val inactiveIcon: ImageVector
+    val activeIcon: ImageVector? = null,
+    val inactiveIcon: ImageVector? = null,
+    @DrawableRes val activeIconRes: Int? = null,
+    @DrawableRes val inactiveIconRes: Int? = null
 ) {
     Home("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
-    Recipes("recipes", "Menu", Icons.AutoMirrored.Rounded.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
+    Recipes("recipes", "Recipes", Icons.Rounded.RestaurantMenu, Icons.Outlined.RestaurantMenu),
     Pantry("pantry", "Pantry", Icons.Rounded.Kitchen, Icons.Outlined.Kitchen),
-    AiChef("ai_chef", "Chef", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+    AiChef(
+        routeKey = "ai_chef",
+        label = "Chef",
+        activeIconRes = R.drawable.ic_chef_hat_filled,
+        inactiveIconRes = R.drawable.ic_chef_hat_outlined
+    ),
     Profile("profile", "Profile", Icons.Rounded.Person, Icons.Outlined.Person)
+}
+
+@Composable
+private fun MainTab.iconPainter(isActive: Boolean): Painter {
+    val vector = if (isActive) activeIcon else inactiveIcon
+    if (vector != null) return rememberVectorPainter(vector)
+    val resId = requireNotNull(if (isActive) activeIconRes else inactiveIconRes)
+    return painterResource(id = resId)
 }
 
 /**
@@ -329,7 +347,7 @@ fun CuisineBottomNavBar(
                 ) {
                     val displayedTab = tabs[targetIndex]
                     Icon(
-                        imageVector = displayedTab.activeIcon,
+                        painter = displayedTab.iconPainter(isActive = true),
                         contentDescription = null,
                         tint = OnAccent,
                         modifier = Modifier.size(24.dp)
@@ -380,7 +398,7 @@ fun CuisineBottomNavBar(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = tab.inactiveIcon,
+                                painter = tab.iconPainter(isActive = false),
                                 contentDescription = null,
                                 tint = TextSecondary,
                                 modifier = Modifier

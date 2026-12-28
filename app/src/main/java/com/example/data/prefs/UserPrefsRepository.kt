@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.matching.PantryQuickAdd
 import com.example.data.model.UserProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -28,6 +29,11 @@ class UserPrefsRepository(private val context: Context) {
         val COOKED_COUNT = intPreferencesKey("cooked_count")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val SIGNED_IN = booleanPreferencesKey("signed_in")
+        val CUSTOM_PANTRY = stringSetPreferencesKey("custom_pantry_ingredients")
+    }
+
+    val customPantryIngredients: Flow<Set<String>> = context.cuisineDataStore.data.map { prefs ->
+        prefs[Keys.CUSTOM_PANTRY] ?: emptySet()
     }
 
     val userProfile: Flow<UserProfile> = context.cuisineDataStore.data.map { prefs ->
@@ -83,6 +89,17 @@ class UserPrefsRepository(private val context: Context) {
     suspend fun incrementCookedCount() {
         context.cuisineDataStore.edit { prefs ->
             prefs[Keys.COOKED_COUNT] = (prefs[Keys.COOKED_COUNT] ?: 0) + 1
+        }
+    }
+
+    suspend fun addCustomPantryIngredients(items: Collection<String>) {
+        if (items.isEmpty()) return
+        context.cuisineDataStore.edit { prefs ->
+            val current = prefs[Keys.CUSTOM_PANTRY] ?: emptySet()
+            val updated = PantryQuickAdd.recordAddedCustomIngredients(current, items)
+            if (updated != current) {
+                prefs[Keys.CUSTOM_PANTRY] = updated
+            }
         }
     }
 }

@@ -95,6 +95,21 @@ object RecipeMatcher {
             .toSet()
 
     /**
+     * Returns a user-facing summary string when active strict dietary filters hide
+     * at least one recipe from the catalog, or null otherwise.
+     */
+    fun dietaryFilterSummary(
+        safeCount: Int,
+        totalCount: Int,
+        dietaryPreferences: Set<String>
+    ): String? {
+        if (totalCount <= 0) return null
+        if (activeHardDietaryFilters(dietaryPreferences).isEmpty()) return null
+        if (safeCount >= totalCount) return null
+        return "Showing $safeCount of $totalCount · dietary filters on"
+    }
+
+    /**
      * Hard filter check: returns true only if the recipe satisfies EVERY active strict dietary filter.
      */
     fun satisfiesHardDietaryFilters(

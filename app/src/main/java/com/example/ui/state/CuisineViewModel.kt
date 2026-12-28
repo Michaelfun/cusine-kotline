@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.model.CookedHistoryItem
 import com.example.data.model.Recipe
 import com.example.data.model.UserProfile
+import com.example.data.matching.PantryQuickAdd
 import com.example.data.matching.RecipeMatcher
 import com.example.data.prefs.UserPrefsRepository
 import com.example.data.repository.RecipeRepository
@@ -22,7 +23,7 @@ data class RecipeFilters(
     val searchQuery: String = "",
     val maxCookTimeMinutes: Int? = null,
     val difficulty: String? = null,
-    val isGridLayout: Boolean = false
+    val isGridLayout: Boolean = true
 )
 
 class CuisineViewModel(
@@ -35,6 +36,14 @@ class CuisineViewModel(
 
     val pantryItems: StateFlow<List<String>> = recipeRepository.pantryItems
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** User-added custom ingredients remembered for quick-add under "Yours", even after removal. */
+    val customPantryIngredients: StateFlow<List<String>> = combine(
+        prefsRepository.customPantryIngredients,
+        pantryItems
+    ) { saved, current ->
+        PantryQuickAdd.mergeCustomIngredients(saved, current)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val cookedHistory: StateFlow<List<CookedHistoryItem>> = recipeRepository.cookedHistory
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -122,18 +131,22 @@ class CuisineViewModel(
 
     fun addPantryIngredient(name: String) {
         viewModelScope.launch {
+            prefsRepository.addCustomPantryIngredients(listOf(name))
             recipeRepository.addPantryIngredient(name)
         }
     }
 
     fun removePantryIngredient(name: String) {
         viewModelScope.launch {
+            prefsRepository.addCustomPantryIngredients(listOf(name))
             recipeRepository.removePantryIngredient(name)
         }
     }
 
     fun clearPantry() {
+        val current = pantryItems.value
         viewModelScope.launch {
+            prefsRepository.addCustomPantryIngredients(current)
             recipeRepository.clearPantry()
         }
     }

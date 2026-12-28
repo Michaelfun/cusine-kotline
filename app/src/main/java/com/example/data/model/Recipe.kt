@@ -177,6 +177,7 @@ object CuisineCatalogMeta {
 
     val pantryCategories = listOf(
         "all" to "All",
+        "yours" to "Yours",
         "protein" to "Protein",
         "veg" to "Veg",
         "dairy" to "Dairy",

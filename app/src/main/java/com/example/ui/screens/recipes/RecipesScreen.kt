@@ -11,6 +11,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,12 +32,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.rounded.Close
@@ -60,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.matching.RecipeMatcher
 import com.example.data.model.CuisineCatalogMeta
 import com.example.data.model.Recipe
 import com.example.ui.components.CuisineModalSheet
@@ -70,6 +75,7 @@ import com.example.ui.components.bouncyClickable
 import com.example.ui.components.softCard
 import com.example.ui.state.RecipeFilters
 import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AccentText
 import com.example.ui.theme.AppBackground
 import com.example.ui.theme.BarTranslucent
 import com.example.ui.theme.CardSurface
@@ -89,18 +95,24 @@ import com.example.ui.theme.rememberReduceMotion
  * - Shared-element photo expansion into RecipeDetailScreen
  * - Slide-up filter sheet honoring Reduce Motion
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RecipesScreen(
     recipes: List<Recipe>,
+    safeRecipeCount: Int,
+    totalRecipeCount: Int,
+    activeDietaryPreferences: Set<String>,
     filters: RecipeFilters,
     onSelectCategory: (String) -> Unit,
     onSearchChange: (String) -> Unit,
     onUpdateFilters: (Int?, String?) -> Unit,
+    onUpdateDietaryPreferences: (Set<String>) -> Unit,
     onToggleLayout: () -> Unit,
     onOpenRecipe: (String) -> Unit,
     onToggleSave: (String) -> Unit
 ) {
     var showFilterSheet by remember { mutableStateOf(false) }
+    var showDietarySheet by remember { mutableStateOf(false) }
     val reduceMotion = rememberReduceMotion()
     val listState = rememberLazyListState()
     val isScrolled by remember {
@@ -112,6 +124,13 @@ fun RecipesScreen(
             ?: CuisineCatalogMeta.categories.first()
     }
     val hasActiveFilters = filters.maxCookTimeMinutes != null || filters.difficulty != null
+    val dietarySummary = remember(safeRecipeCount, totalRecipeCount, activeDietaryPreferences) {
+        RecipeMatcher.dietaryFilterSummary(
+            safeCount = safeRecipeCount,
+            totalCount = totalRecipeCount,
+            dietaryPreferences = activeDietaryPreferences
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -299,6 +318,56 @@ fun RecipesScreen(
                                 fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium
                             ),
                             color = labelColor
+                        )
+                    }
+                }
+            }
+
+            if (dietarySummary != null) {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = CuisineTokens.ScreenMargin)
+                        .heightIn(min = CuisineTokens.TouchTargetMin)
+                        .clip(RoundedCornerShape(CuisineTokens.RadiusInner))
+                        .background(SheetSurface)
+                        .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)
+                        .testTag("recipes_dietary_filter_banner"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Shield,
+                        contentDescription = null,
+                        tint = AccentText,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = dietarySummary,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = CuisineTokens.TouchTargetMin)
+                            .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                            .bouncyClickable(pressedScale = 0.95f) { showDietarySheet = true }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .testTag("recipes_edit_dietary_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Edit filters",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = AccentText
                         )
                     }
                 }
@@ -588,6 +657,85 @@ fun RecipesScreen(
                             color = OnAccent
                         )
                     }
+                }
+            }
+        }
+    }
+
+    if (showDietarySheet) {
+        var tempTags by remember(activeDietaryPreferences) { mutableStateOf(activeDietaryPreferences) }
+
+        CuisineModalSheet(
+            visible = true,
+            onDismiss = { showDietarySheet = false }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = "Dietary Filters",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "Halal, Vegetarian, Vegan, and Gluten-Free hide recipes not marked as suitable.",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = TextSecondary
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CuisineCatalogMeta.dietaryOptions.forEach { option ->
+                        val active = option in tempTags
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = CuisineTokens.TouchTargetMin)
+                                .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                                .background(if (active) AccentAmber else CardSurface)
+                                .bouncyClickable(pressedScale = 0.95f) {
+                                    tempTags = if (active) tempTags - option else tempTags + option
+                                }
+                                .padding(horizontal = 18.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = option,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = 14.sp,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
+                                ),
+                                color = if (active) OnAccent else TextPrimary
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .clip(RoundedCornerShape(CuisineTokens.RadiusPill))
+                        .background(AccentAmber)
+                        .bouncyClickable(pressedScale = 0.96f) {
+                            onUpdateDietaryPreferences(tempTags)
+                            showDietarySheet = false
+                        }
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .testTag("recipes_save_dietary_button"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Save Preferences",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = OnAccent
+                    )
                 }
             }
         }
