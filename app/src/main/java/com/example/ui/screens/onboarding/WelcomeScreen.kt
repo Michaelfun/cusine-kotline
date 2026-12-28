@@ -60,7 +60,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.components.AnimatedClocheLogo
 import com.example.ui.components.StaggeredEntrance
 import com.example.ui.components.bouncyClickable
 import com.example.ui.theme.AccentAmber
@@ -296,11 +295,14 @@ fun WelcomeScreen(
                 .padding(top = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            AnimatedClocheLogo(
-                clocheWidth = 76.dp,
-                showSteam = true,
-                showHalo = true,
-                interactive = true
+            Image(
+                painter = painterResource(id = R.drawable.ic_brand_cloche),
+                contentDescription = "Cuisine cloche logo",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .padding(top = 33.dp, bottom = 8.dp)
+                    .width(76.dp)
+                    .height(50.dp)
             )
             Text(
                 text = "Cuisine",
