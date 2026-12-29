@@ -38,7 +38,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowOutward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.HorizontalDivider
@@ -102,12 +103,16 @@ fun AiChefScreen(
     uiState: AiChefUiState,
     onSendMessage: (String) -> Unit,
     onRetry: () -> Unit,
-    onClearChat: () -> Unit,
+    onNewChat: () -> Unit,
+    onOpenSession: (String) -> Unit,
+    onDeleteSession: (String) -> Unit,
+    onDeleteAllSessions: () -> Unit,
     onClearContext: () -> Unit,
     onOpenRecipe: (String) -> Unit,
     onBack: () -> Unit
 ) {
     var inputText by remember { mutableStateOf("") }
+    var showHistorySheet by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val reduceMotion = rememberReduceMotion()
     val density = LocalDensity.current
@@ -151,7 +156,7 @@ fun AiChefScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(AppBackground)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
@@ -160,9 +165,9 @@ fun AiChefScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(40.dp)
                         .softCard(
-                            cornerRadius = 22.dp,
+                            cornerRadius = 20.dp,
                             fillColor = CardSurface,
                             elevation = 2.dp
                         ),
@@ -177,11 +182,11 @@ fun AiChefScreen(
                 }
             }
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(4.dp))
 
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
                     .background(AccentAmber),
                 contentAlignment = Alignment.Center
@@ -190,47 +195,93 @@ fun AiChefScreen(
                     painter = painterResource(id = R.drawable.ic_chef_hat_filled),
                     contentDescription = null,
                     tint = OnAccent,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(8.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Chef AI",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 19.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = TextPrimary
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = if (uiState.isGenerating) "Thinking..." else "Cooking companion",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                    color = if (uiState.isGenerating) AccentText else TextSecondary
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = if (uiState.isGenerating) AccentText else TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
             IconButton(
-                onClick = onClearChat,
-                modifier = Modifier.testTag("ai_chef_clear_button")
+                onClick = { showHistorySheet = true },
+                modifier = Modifier.testTag("ai_chef_history_button")
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(40.dp)
                         .softCard(
-                            cornerRadius = 22.dp,
+                            cornerRadius = 20.dp,
                             fillColor = CardSurface,
                             elevation = 2.dp
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Refresh,
-                        contentDescription = "Reset chat",
-                        tint = TextSecondary,
+                        imageVector = Icons.Outlined.Schedule,
+                        contentDescription = "Chat history",
+                        tint = TextPrimary,
                         modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(4.dp))
+
+            Box(
+                modifier = Modifier
+                    .heightIn(min = CuisineTokens.TouchTargetMin)
+                    .bouncyClickable(pressedScale = 0.95f) {
+                        onNewChat()
+                        inputText = ""
+                    }
+                    .testTag("ai_chef_new_chat_button"),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 38.dp)
+                        .softCard(
+                            cornerRadius = CuisineTokens.RadiusPill,
+                            fillColor = CardSurface,
+                            elevation = 2.dp
+                        )
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        tint = AccentAmber,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "New chat",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = TextPrimary,
+                        maxLines = 1
                     )
                 }
             }
@@ -280,19 +331,65 @@ fun AiChefScreen(
             }
         }
 
-        // Messages
+        // Messages (or warm non-persisted welcome prompt when starting an empty chat)
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(horizontal = CuisineTokens.ScreenMargin, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            items(uiState.messages, key = { it.id }) { msg ->
-                ChatBubbleRow(
-                    message = msg,
-                    onOpenRecipe = onOpenRecipe,
-                    onRetry = onRetry
-                )
+            if (uiState.messages.isEmpty()) {
+                item(key = "empty_chat_prompt") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 36.dp, horizontal = 16.dp)
+                            .testTag("ai_chef_empty_chat"),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(SheetSurface),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_chef_hat_filled),
+                                contentDescription = null,
+                                tint = AccentAmber,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            text = "What are we cooking today?",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = TextPrimary
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Ask for quick ideas, ingredient swaps, or full step-by-step recipes.",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp
+                            ),
+                            color = TextSecondary,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                items(uiState.messages, key = { it.id }) { msg ->
+                    ChatBubbleRow(
+                        message = msg,
+                        onOpenRecipe = onOpenRecipe,
+                        onRetry = onRetry
+                    )
+                }
             }
         }
 
@@ -403,6 +500,18 @@ fun AiChefScreen(
             Spacer(Modifier.height(6.dp))
         }
     }
+
+    if (showHistorySheet) {
+        ChatHistorySheet(
+            sessions = uiState.sessions,
+            currentSessionId = uiState.currentSessionId,
+            inFlightSessionIds = uiState.inFlightSessionIds,
+            onSelectSession = onOpenSession,
+            onDeleteSession = onDeleteSession,
+            onDeleteAllSessions = onDeleteAllSessions,
+            onDismiss = { showHistorySheet = false }
+        )
+    }
 }
 
 @Composable
@@ -484,7 +593,9 @@ private fun ChatBubbleRow(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(vertical = 4.dp)
+                        modifier = Modifier
+                            .padding(vertical = 4.dp)
+                            .testTag("ai_chef_typing_indicator")
                     ) {
                         TypingIndicatorDots(color = AccentAmber)
                         Text(

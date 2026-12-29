@@ -1,7 +1,11 @@
 package com.example.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+
+const val LEGACY_CHAT_SESSION_ID = "earlier-chat"
+const val LEGACY_CHAT_SESSION_TITLE = "Earlier chat"
 
 @Entity(tableName = "recipes")
 data class RecipeEntity(
@@ -45,6 +49,14 @@ data class CookedHistoryEntity(
     val cookedAtMillis: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "chat_sessions")
+data class ChatSessionEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val createdAtMillis: Long,
+    val updatedAtMillis: Long
+)
+
 @Entity(tableName = "chat_messages")
 data class ChatMessageEntity(
     @PrimaryKey val id: String,
@@ -54,5 +66,7 @@ data class ChatMessageEntity(
     val suggestedRecipeId: String? = null,
     val suggestedRecipeTitle: String? = null,
     val suggestedRecipeMeta: String? = null,
-    val suggestedRecipeImageKey: String? = null
+    val suggestedRecipeImageKey: String? = null,
+    @ColumnInfo(defaultValue = "'earlier-chat'")
+    val sessionId: String = LEGACY_CHAT_SESSION_ID
 )

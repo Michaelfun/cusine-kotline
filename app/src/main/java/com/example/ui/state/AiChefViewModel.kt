@@ -4,31 +4,34 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.data.ai.AiChefErrorMapper
-import com.example.data.ai.AiRecipeError
 import com.example.data.ai.AiRecipeRequestController
 import com.example.data.ai.AiRecipeUiState
+import com.example.data.ai.ChatSessionController
+import com.example.data.ai.ChatSessionStorage
 import com.example.data.model.ChatMessage
+import com.example.data.model.ChatSessionSummary
 import com.example.data.prefs.UserPrefsRepository
 import com.example.data.repository.AiChefRepository
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 private const val TAG = "AiChefViewModel"
 
 data class AiChefUiState(
+    val currentSessionId: String = "",
     val messages: List<ChatMessage> = emptyList(),
+    val sessions: List<ChatSessionSummary> = emptyList(),
     val isGenerating: Boolean = false,
     val activeRecipeContext: String? = null,
     val lastFailedPrompt: String? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val inFlightSessionIds: Set<String> = emptySet()
 )
 
 class AiChefViewModel(
@@ -36,59 +39,82 @@ class AiChefViewModel(
     private val prefsRepository: UserPrefsRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AiChefUiState())
-    val uiState: StateFlow<AiChefUiState> = _uiState.asStateFlow()
+    private val sessionController = ChatSessionController(
+        storage = object : ChatSessionStorage {
+            override suspend fun loadMessages(sessionId: String): List<ChatMessage> =
+                aiChefRepository.getSessionMessages(sessionId)
+
+            override suspend fun saveUserMessage(
+                sessionId: String,
+                title: String,
+                message: ChatMessage
+            ) {
+                aiChefRepository.ensureSessionAndPersistUserMessage(sessionId, title, message)
+            }
+
+            override suspend fun saveAssistantReplyIfSessionExists(
+                sessionId: String,
+                message: ChatMessage
+            ): Boolean = aiChefRepository.persistReplyIfSessionExists(sessionId, message)
+
+            override suspend fun deleteSession(sessionId: String) {
+                aiChefRepository.deleteSession(sessionId)
+            }
+
+            override suspend fun clearAll() {
+                aiChefRepository.clearHistory()
+            }
+        },
+        onErrorLog = { e -> Log.e(TAG, "AI Chef generation failed", e) }
+    )
+
+    val uiState: StateFlow<AiChefUiState> = combine(
+        sessionController.state,
+        aiChefRepository.sessions
+    ) { sessionState, sessions ->
+        AiChefUiState(
+            currentSessionId = sessionState.currentSessionId,
+            messages = sessionState.messages,
+            sessions = sessions,
+            isGenerating = sessionState.isGenerating,
+            activeRecipeContext = sessionState.activeRecipeContext,
+            lastFailedPrompt = sessionState.lastFailedPrompt,
+            errorMessage = sessionState.errorMessage,
+            inFlightSessionIds = sessionState.inFlightSessionIds
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = AiChefUiState(currentSessionId = sessionController.state.value.currentSessionId)
+    )
 
     private val recipeRequestController = AiRecipeRequestController()
     val aiRecipeState: StateFlow<AiRecipeUiState> = recipeRequestController.state
 
-    init {
-        viewModelScope.launch {
-            aiChefRepository.messages.collect { stored ->
-                if (stored.isEmpty() && _uiState.value.messages.isEmpty()) {
-                    val introMessages = defaultIntroMessages()
-                    _uiState.update { it.copy(messages = introMessages) }
-                    introMessages.forEach { aiChefRepository.persistMessage(it) }
-                } else if (!_uiState.value.isGenerating) {
-                    _uiState.update { it.copy(messages = stored) }
-                }
-            }
-        }
-    }
-
-    private fun defaultIntroMessages(): List<ChatMessage> {
-        val now = System.currentTimeMillis()
-        return listOf(
-            ChatMessage(
-                id = "welcome-1",
-                isFromUser = false,
-                text = "Hey Chef! I'm Chef AI, powered by Gemini. Tell me what's in your kitchen, ask for substitutions, or tap a recipe below and I'll walk you through every step.",
-                timestampMillis = now - 60_000L,
-                suggestedRecipeId = "wali-kuku",
-                suggestedRecipeTitle = "Wali na Kuku wa Kupaka",
-                suggestedRecipeMeta = "15 min · Easy",
-                suggestedRecipeImageKey = "wali_kuku"
-            )
-        )
-    }
-
     fun setActiveRecipeContext(title: String?) {
-        _uiState.update { it.copy(activeRecipeContext = title) }
+        sessionController.setActiveRecipeContext(title)
     }
 
-    fun clearConversation() {
+    fun startNewChat() {
+        sessionController.startNewChat()
+    }
+
+    fun openSession(sessionId: String) {
         viewModelScope.launch {
-            aiChefRepository.clearHistory()
-            val intro = defaultIntroMessages()
-            intro.forEach { aiChefRepository.persistMessage(it) }
-            _uiState.update {
-                AiChefUiState(messages = intro, activeRecipeContext = it.activeRecipeContext)
-            }
+            sessionController.openSession(sessionId)
         }
+    }
+
+    fun deleteSession(sessionId: String) {
+        sessionController.deleteSession(viewModelScope, sessionId)
+    }
+
+    fun deleteAllSessions() {
+        sessionController.deleteAllSessions(viewModelScope)
     }
 
     fun retryLastPrompt() {
-        val failed = _uiState.value.lastFailedPrompt ?: return
+        val failed = uiState.value.lastFailedPrompt ?: return
         sendMessage(failed, isRetry = true)
     }
 
@@ -113,107 +139,18 @@ class AiChefViewModel(
     }
 
     fun sendMessage(rawText: String, isRetry: Boolean = false) {
-        val prompt = rawText.trim()
-        if (prompt.isEmpty() || _uiState.value.isGenerating) return
-
-        val historySnapshot = _uiState.value.messages.filter { !it.isError && !it.isStreaming }
-        val userMessage = ChatMessage(
-            id = UUID.randomUUID().toString(),
-            isFromUser = true,
-            text = prompt,
-            timestampMillis = System.currentTimeMillis()
-        )
-        val streamingId = UUID.randomUUID().toString()
-        val placeholderMessage = ChatMessage(
-            id = streamingId,
-            isFromUser = false,
-            text = "",
-            timestampMillis = System.currentTimeMillis() + 1L,
-            isStreaming = true
-        )
-
-        _uiState.update { state ->
-            val cleaned = if (isRetry) {
-                state.messages.filterNot { it.isError || (it.isFromUser && it.text == prompt) }
-            } else {
-                state.messages
-            }
-            state.copy(
-                messages = cleaned + userMessage + placeholderMessage,
-                isGenerating = true,
-                errorMessage = null,
-                lastFailedPrompt = null
-            )
-        }
-
-        viewModelScope.launch {
-            try {
-                aiChefRepository.persistMessage(userMessage)
-                val dietaryPrefs = prefsRepository.userProfile.first().dietaryPreferences
-                val fullReply = aiChefRepository.sendChefMessageStreaming(
-                    history = historySnapshot,
-                    userPrompt = prompt,
-                    activeRecipeContext = _uiState.value.activeRecipeContext,
-                    dietaryPreferences = dietaryPrefs
-                ) { partial ->
-                    _uiState.update { state ->
-                        state.copy(
-                            messages = state.messages.map { msg ->
-                                if (msg.id == streamingId) msg.copy(text = partial, isStreaming = true)
-                                else msg
-                            }
-                        )
-                    }
-                }
-
-                if (fullReply.isBlank()) {
-                    throw IllegalStateException("Chef AI returned an empty response. Please try again.")
-                }
-
-                val finalAiMessage = ChatMessage(
-                    id = streamingId,
-                    isFromUser = false,
-                    text = fullReply.trim(),
-                    timestampMillis = System.currentTimeMillis(),
-                    isStreaming = false
-                )
-                aiChefRepository.persistMessage(finalAiMessage)
-                _uiState.update { state ->
-                    state.copy(
-                        messages = state.messages.map { msg ->
-                            if (msg.id == streamingId) finalAiMessage else msg
-                        },
-                        isGenerating = false,
-                        errorMessage = null
-                    )
-                }
-            } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "AI Chef request timed out", e)
-                handleError(streamingId, prompt, AiRecipeError.Timeout().userMessage)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "AI Chef generation failed", e)
-                handleError(streamingId, prompt, AiChefErrorMapper.mapException(e).userMessage)
-            }
-        }
-    }
-
-    private fun handleError(streamingId: String, prompt: String, errorText: String) {
-        _uiState.update { state ->
-            state.copy(
-                messages = state.messages.map { msg ->
-                    if (msg.id == streamingId) {
-                        msg.copy(
-                            text = errorText,
-                            isStreaming = false,
-                            isError = true
-                        )
-                    } else msg
-                },
-                isGenerating = false,
-                errorMessage = errorText,
-                lastFailedPrompt = prompt
+        sessionController.sendMessage(
+            scope = viewModelScope,
+            rawText = rawText,
+            isRetry = isRetry
+        ) { history, prompt, activeRecipeContext, onChunk ->
+            val dietaryPrefs = prefsRepository.userProfile.first().dietaryPreferences
+            aiChefRepository.sendChefMessageStreaming(
+                history = history,
+                userPrompt = prompt,
+                activeRecipeContext = activeRecipeContext,
+                dietaryPreferences = dietaryPrefs,
+                onChunk = onChunk
             )
         }
     }

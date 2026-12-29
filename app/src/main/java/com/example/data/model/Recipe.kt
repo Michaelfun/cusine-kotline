@@ -82,7 +82,15 @@ data class ChatMessage(
     val suggestedRecipeMeta: String? = null,
     val suggestedRecipeImageKey: String? = null,
     val isStreaming: Boolean = false,
-    val isError: Boolean = false
+    val isError: Boolean = false,
+    val sessionId: String = ""
+)
+
+data class ChatSessionSummary(
+    val id: String,
+    val title: String,
+    val createdAtMillis: Long,
+    val updatedAtMillis: Long
 )
 
 data class UserProfile(

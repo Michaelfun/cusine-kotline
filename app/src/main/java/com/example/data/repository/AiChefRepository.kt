@@ -1,14 +1,24 @@
 package com.example.data.repository
 
 import android.util.Log
+import com.example.BuildConfig
 import com.example.data.ai.AiChefErrorMapper
 import com.example.data.ai.AiRecipeError
 import com.example.data.ai.AiRecipeResult
 import com.example.data.ai.AiRecipeValidator
+import com.example.data.ai.CHAT_FALLBACK_MODEL
+import com.example.data.ai.CHAT_MAX_OUTPUT_TOKENS
+import com.example.data.ai.CHAT_PRIMARY_MODEL
+import com.example.data.ai.ChatStreamRunner
+import com.example.data.ai.DEFAULT_CHAT_FALLBACK_TIMEOUT_MS
+import com.example.data.ai.DEFAULT_CHAT_FIRST_TEXT_TIMEOUT_MS
+import com.example.data.ai.selectChatHistoryWindow
 import com.example.data.db.ChatMessageEntity
+import com.example.data.db.ChatSessionEntity
 import com.example.data.db.CuisineDao
 import com.example.data.matching.RecipeMatcher
 import com.example.data.model.ChatMessage
+import com.example.data.model.ChatSessionSummary
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -53,6 +63,7 @@ Your job is to help users cook real, delicious meals using available household i
 
 Rules:
 - Prefer common household ingredients; avoid exotic ingredients unless requested.
+- Answer simple questions in 2 to 4 sentences; give full steps only when asked for a recipe.
 - Give clear, concise, practical cooking instructions and substitutions.
 - Keep responses friendly, structured with short bullet points when listing options, and easy to scan while cooking at the stove.
 - Always strictly honor any dietary requirements listed in the prompt context (Halal, Vegetarian, Vegan, Gluten-Free). Never suggest forbidden ingredients or dishes.
@@ -116,26 +127,47 @@ private val structuredRecipeSchema = Schema.obj(
 
 class AiChefRepository(private val dao: CuisineDao) {
 
-    val messages: Flow<List<ChatMessage>> = dao.observeChatMessages().map { entities ->
+    val sessions: Flow<List<ChatSessionSummary>> = dao.observeChatSessions().map { entities ->
         entities.map {
-            ChatMessage(
+            ChatSessionSummary(
                 id = it.id,
-                isFromUser = it.isFromUser,
-                text = it.text,
-                timestampMillis = it.timestampMillis,
-                suggestedRecipeId = it.suggestedRecipeId,
-                suggestedRecipeTitle = it.suggestedRecipeTitle,
-                suggestedRecipeMeta = it.suggestedRecipeMeta,
-                suggestedRecipeImageKey = it.suggestedRecipeImageKey
+                title = it.title,
+                createdAtMillis = it.createdAtMillis,
+                updatedAtMillis = it.updatedAtMillis
             )
         }
     }
+
+    private fun ChatMessageEntity.toDomain(): ChatMessage = ChatMessage(
+        id = id,
+        isFromUser = isFromUser,
+        text = text,
+        timestampMillis = timestampMillis,
+        suggestedRecipeId = suggestedRecipeId,
+        suggestedRecipeTitle = suggestedRecipeTitle,
+        suggestedRecipeMeta = suggestedRecipeMeta,
+        suggestedRecipeImageKey = suggestedRecipeImageKey,
+        sessionId = sessionId
+    )
+
+    private fun ChatMessage.toEntity(targetSessionId: String): ChatMessageEntity = ChatMessageEntity(
+        id = id,
+        isFromUser = isFromUser,
+        text = text,
+        timestampMillis = timestampMillis,
+        suggestedRecipeId = suggestedRecipeId,
+        suggestedRecipeTitle = suggestedRecipeTitle,
+        suggestedRecipeMeta = suggestedRecipeMeta,
+        suggestedRecipeImageKey = suggestedRecipeImageKey,
+        sessionId = targetSessionId
+    )
 
     private fun createModel(modelName: String, level: ThinkingLevel): GenerativeModel =
         Firebase.ai.generativeModel(
             modelName = modelName,
             systemInstruction = content { text(CHEF_SYSTEM_PROMPT.trimIndent()) },
             generationConfig = generationConfig {
+                maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = level
                 }
@@ -157,11 +189,11 @@ class AiChefRepository(private val dao: CuisineDao) {
         )
 
     private val primaryModel by lazy {
-        createModel(modelName = "gemini-4-hydrogen", level = ThinkingLevel.LOW)
+        createModel(modelName = CHAT_PRIMARY_MODEL, level = ThinkingLevel.MINIMAL)
     }
 
     private val fallbackModel by lazy {
-        createModel(modelName = "gemini-3.5-flash-lite", level = ThinkingLevel.MINIMAL)
+        createModel(modelName = CHAT_FALLBACK_MODEL, level = ThinkingLevel.LOW)
     }
 
     private val primaryRecipeModel by lazy {
@@ -204,23 +236,43 @@ class AiChefRepository(private val dao: CuisineDao) {
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
 
-    suspend fun persistMessage(message: ChatMessage) {
-        dao.insertChatMessage(
-            ChatMessageEntity(
-                id = message.id,
-                isFromUser = message.isFromUser,
-                text = message.text,
-                timestampMillis = message.timestampMillis,
-                suggestedRecipeId = message.suggestedRecipeId,
-                suggestedRecipeTitle = message.suggestedRecipeTitle,
-                suggestedRecipeMeta = message.suggestedRecipeMeta,
-                suggestedRecipeImageKey = message.suggestedRecipeImageKey
+    suspend fun getSessionMessages(sessionId: String): List<ChatMessage> {
+        return dao.getChatMessagesForSession(sessionId).map { it.toDomain() }
+    }
+
+    suspend fun ensureSessionAndPersistUserMessage(
+        sessionId: String,
+        title: String,
+        message: ChatMessage
+    ) {
+        dao.insertChatSessionIgnore(
+            ChatSessionEntity(
+                id = sessionId,
+                title = title,
+                createdAtMillis = message.timestampMillis,
+                updatedAtMillis = message.timestampMillis
             )
         )
+        dao.updateChatSessionTimestamp(sessionId, message.timestampMillis)
+        dao.insertChatMessage(message.toEntity(sessionId))
+    }
+
+    suspend fun persistReplyIfSessionExists(
+        sessionId: String,
+        message: ChatMessage
+    ): Boolean {
+        if (!dao.chatSessionExists(sessionId)) return false
+        dao.insertChatMessage(message.toEntity(sessionId))
+        dao.updateChatSessionTimestamp(sessionId, message.timestampMillis)
+        return true
+    }
+
+    suspend fun deleteSession(sessionId: String) {
+        dao.deleteSessionWithMessages(sessionId)
     }
 
     suspend fun clearHistory() {
-        dao.clearChatMessages()
+        dao.clearAllChatHistory()
     }
 
     suspend fun sendChefMessageStreaming(
@@ -230,14 +282,9 @@ class AiChefRepository(private val dao: CuisineDao) {
         dietaryPreferences: Set<String> = emptySet(),
         onChunk: (String) -> Unit
     ): String {
-        val sdkHistory = mutableListOf<Content>()
-        history.takeLast(10).forEach { msg ->
-            if (!msg.isError && msg.text.isNotBlank()) {
-                sdkHistory.add(
-                    content(role = if (msg.isFromUser) "user" else "model") {
-                        text(msg.text)
-                    }
-                )
+        val sdkHistory = selectChatHistoryWindow(history).map { msg ->
+            content(role = if (msg.isFromUser) "user" else "model") {
+                text(msg.text)
             }
         }
 
@@ -277,18 +324,44 @@ class AiChefRepository(private val dao: CuisineDao) {
             userPrompt
         }
 
-        return runWithFallback { model ->
-            val chat = model.startChat(history = sdkHistory)
-            val accumulated = StringBuilder()
-            chat.sendMessageStream(enrichedPrompt).collect { chunk ->
-                val delta = chunk.text
-                if (!delta.isNullOrEmpty()) {
-                    accumulated.append(delta)
-                    onChunk(accumulated.toString())
+        val runner = ChatStreamRunner(
+            firstTextTimeoutMs = DEFAULT_CHAT_FIRST_TEXT_TIMEOUT_MS,
+            fallbackTimeoutMs = DEFAULT_CHAT_FALLBACK_TIMEOUT_MS,
+            isTransientFailure = ::isTransientAiFailure,
+            onFallback = { reason, error ->
+                if (error != null) {
+                    Log.w(TAG, "Chat primary model hit $reason; falling back to $CHAT_FALLBACK_MODEL", error)
+                } else {
+                    Log.w(TAG, "Chat primary model hit $reason after ${DEFAULT_CHAT_FIRST_TEXT_TIMEOUT_MS}ms; falling back to $CHAT_FALLBACK_MODEL")
                 }
             }
-            accumulated.toString()
+        )
+
+        val outcome = runner.run(
+            primaryStream = {
+                primaryModel.startChat(history = sdkHistory)
+                    .sendMessageStream(enrichedPrompt)
+                    .map { it.text }
+            },
+            fallbackStream = {
+                fallbackModel.startChat(history = sdkHistory)
+                    .sendMessageStream(enrichedPrompt)
+                    .map { it.text }
+            },
+            onAccumulatedText = onChunk
+        )
+
+        if (BuildConfig.DEBUG) {
+            val modelUsed = if (outcome.usedFallback) CHAT_FALLBACK_MODEL else CHAT_PRIMARY_MODEL
+            val ttftLabel = outcome.timeToFirstTextMs?.let { "${it}ms" } ?: "none"
+            Log.d(
+                TAG,
+                "Chef chat timing: model=$modelUsed fallback=${outcome.usedFallback} " +
+                    "ttft=$ttftLabel total=${outcome.totalTimeMs}ms chars=${outcome.text.length}"
+            )
         }
+
+        return outcome.text
     }
 
     suspend fun generateStructuredRecipe(

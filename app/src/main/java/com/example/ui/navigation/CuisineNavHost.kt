@@ -134,7 +134,11 @@ fun CuisineNavHost(
         else -> null
     }
 
-    fun navigateToTab(tab: MainTab) {
+    fun navigateToTab(tab: MainTab, startFreshChat: Boolean = true) {
+        if (tab == MainTab.AiChef && activeTab != MainTab.AiChef && startFreshChat) {
+            aiChefViewModel.startNewChat()
+            aiChefViewModel.setActiveRecipeContext(null)
+        }
         val target: Any = when (tab) {
             MainTab.Home -> HomeRoute
             MainTab.Recipes -> RecipesRoute
@@ -326,8 +330,9 @@ fun CuisineNavHost(
                                 onGenerateAiRecipe = aiChefViewModel::generatePantryRecipe,
                                 onDismissAiRecipe = aiChefViewModel::clearAiRecipe,
                                 onAskAiWithPantry = { list ->
+                                    aiChefViewModel.startNewChat()
                                     aiChefViewModel.setActiveRecipeContext(null)
-                                    navigateToTab(MainTab.AiChef)
+                                    navigateToTab(MainTab.AiChef, startFreshChat = false)
                                     aiChefViewModel.sendMessage("What can I cook using these ingredients: $list?")
                                 },
                                 onBack = { navigateToTab(MainTab.Home) }
@@ -341,7 +346,10 @@ fun CuisineNavHost(
                                 uiState = aiUiState,
                                 onSendMessage = aiChefViewModel::sendMessage,
                                 onRetry = aiChefViewModel::retryLastPrompt,
-                                onClearChat = aiChefViewModel::clearConversation,
+                                onNewChat = aiChefViewModel::startNewChat,
+                                onOpenSession = aiChefViewModel::openSession,
+                                onDeleteSession = aiChefViewModel::deleteSession,
+                                onDeleteAllSessions = aiChefViewModel::deleteAllSessions,
                                 onClearContext = { aiChefViewModel.setActiveRecipeContext(null) },
                                 onOpenRecipe = { id -> navController.navigate(RecipeDetailRoute(id)) },
                                 onBack = { navigateToTab(MainTab.Home) }
@@ -410,8 +418,9 @@ fun CuisineNavHost(
                                     onToggleSave = { cuisineViewModel.toggleSaved(recipe.id) },
                                     onMarkCooked = { cuisineViewModel.markRecipeCooked(recipe) },
                                     onAskChefAi = { title ->
+                                        aiChefViewModel.startNewChat()
                                         aiChefViewModel.setActiveRecipeContext(title)
-                                        navigateToTab(MainTab.AiChef)
+                                        navigateToTab(MainTab.AiChef, startFreshChat = false)
                                     }
                                 )
                             }

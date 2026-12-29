@@ -31,7 +31,7 @@ The following information is stored locally inside the app's private storage on 
   - Bundled recipe catalog (29 recipes) and which recipes you mark as saved/favorite (`isSaved`).
   - Pantry ingredient names you add and when they were added.
   - Cooking history entries (recipe ID, title, image key, cook time, estimated calories, timestamp).
-  - Chef AI chat history (your messages, AI replies, timestamps, and suggested recipe metadata).
+  - Chef AI chat history (stays on this phone): saved chat sessions and messages (titles derived from your first question, your messages, AI replies, timestamps, and suggested recipe metadata).
 - **Preferences DataStore (`cuisine_prefs`):**
   - Optional profile name and bio you enter in Settings.
   - Optional cooking skill level, favorite cuisines, and dietary preferences/nutrition goals chosen during onboarding or in Settings.
@@ -46,11 +46,11 @@ The following information is stored locally inside the app's private storage on 
 
 If you never open Chef AI chat or tap **Generate AI Recipe**, Cuisine does not transmit your recipes, pantry, or profile data to any server.
 
-When you actively use AI features, Cuisine sends requests over HTTPS via **Firebase AI Logic** to **Google Gemini** (`gemini-4-hydrogen`, with fallback to `gemini-3.5-flash-lite`):
+When you actively use AI features, Cuisine sends requests over HTTPS via **Firebase AI Logic** to **Google Gemini** (`gemini-3.5-flash-lite` primary with `gemini-4-hydrogen` fallback for Chef AI chat; `gemini-4-hydrogen` primary with `gemini-3.5-flash-lite` fallback for Generate AI Recipe):
 
 1. **Chef AI Chat**
    - The message you type.
-   - Up to the last 10 non-error messages from your current chat history (for conversation context).
+   - Up to the last 6 non-error messages from the **currently open chat session only** (other saved chats stay on your phone and are not sent).
    - The title of the recipe you are currently viewing (if you opened Chef AI from a recipe).
    - Your active strict dietary filters (Halal, Vegetarian, Vegan, Gluten-Free) and nutrition goals (Low Carb, High Protein).
 2. **Generate AI Recipe (from Pantry)**
@@ -75,7 +75,7 @@ Confirm how Google processes and retains Gemini / Firebase AI Logic prompts unde
 
 Because Cuisine stores user data locally on your device without an account system:
 
-- You can clear chat messages inside **Chef AI** using the reset button.
+- You can delete a single chat or all chats inside **Chef AI → Chat history** (with confirmation). Your chat history stays on your phone.
 - You can remove pantry ingredients inside **Pantry** (individually or with **Clear**).
 - You can edit or clear your profile name, bio, and dietary preferences in **Settings**.
 - To delete all local app data completely, clear Cuisine's storage in **Android Settings → Apps → Cuisine → Storage → Clear storage**, or uninstall the app.

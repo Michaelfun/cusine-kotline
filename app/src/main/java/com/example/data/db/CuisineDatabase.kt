@@ -15,9 +15,10 @@ import kotlinx.coroutines.launch
         RecipeEntity::class,
         PantryItemEntity::class,
         CookedHistoryEntity::class,
+        ChatSessionEntity::class,
         ChatMessageEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class CuisineDatabase : RoomDatabase() {
@@ -149,6 +150,50 @@ abstract class CuisineDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds chat_sessions and sessionId on chat_messages. Any existing messages are kept
+         * together under a single session titled "Earlier chat". Empty installs get no empty session.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS chat_sessions (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        title TEXT NOT NULL,
+                        createdAtMillis INTEGER NOT NULL,
+                        updatedAtMillis INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "ALTER TABLE chat_messages ADD COLUMN sessionId TEXT NOT NULL DEFAULT '$LEGACY_CHAT_SESSION_ID'"
+                )
+                db.query("SELECT COUNT(*), MIN(timestampMillis), MAX(timestampMillis) FROM chat_messages").use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val count = cursor.getInt(0)
+                        if (count > 0 && !cursor.isNull(1) && !cursor.isNull(2)) {
+                            val minTs = cursor.getLong(1)
+                            val maxTs = cursor.getLong(2)
+                            db.execSQL(
+                                """
+                                INSERT OR IGNORE INTO chat_sessions (
+                                    id, title, createdAtMillis, updatedAtMillis
+                                ) VALUES (?, ?, ?, ?)
+                                """.trimIndent(),
+                                arrayOf<Any>(
+                                    LEGACY_CHAT_SESSION_ID,
+                                    LEGACY_CHAT_SESSION_TITLE,
+                                    minTs,
+                                    maxTs
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         private fun insertRecipeOrIgnore(db: SupportSQLiteDatabase, recipe: RecipeEntity) {
             db.execSQL(
                 """
@@ -196,7 +241,7 @@ abstract class CuisineDatabase : RoomDatabase() {
                 CuisineDatabase::class.java,
                 "cuisine_offline.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
